@@ -1,0 +1,3534 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Open DM3 Images, Spectra, Spectrum-Images and Image-Stacks with pyTEMlib &#8212; MSE672: Introduction to TEM Spring 2023 documentation</title>
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="../_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="../_static/alabaster.css?v=27fed22d" />
+    <link rel="stylesheet" type="text/css" href="../_static/nbsphinx-code-cells.css?v=2aa19091" />
+    <script src="../_static/documentation_options.js?v=ab56cc63"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>window.MathJax = {"tex": {"inlineMath": [["$", "$"], ["\\(", "\\)"]], "processEscapes": true}, "options": {"ignoreHtmlClass": "tex2jax_ignore|mathjax_ignore|document", "processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+   
+  <link rel="stylesheet" href="../_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <p><strong>Chapter 1:</strong> <a class="reference internal" href="CH1_00-Introduction.html"><span class="doc">Introduction</span></a></p>
+<hr style="height:1px;border-top:4px solid #FF8200" /><section id="Open-DM3-Images,-Spectra,-Spectrum-Images-and-Image-Stacks-with-pyTEMlib">
+<h1>Open DM3 Images, Spectra, Spectrum-Images and Image-Stacks with pyTEMlib<a class="headerlink" href="#Open-DM3-Images,-Spectra,-Spectrum-Images-and-Image-Stacks-with-pyTEMlib" title="Link to this heading">¶</a></h1>
+<p><a class="reference external" href="https://raw.githubusercontent.com/gduscher/MSE672-Introduction-to-TEM//main/Introduction/CH1_04-Open_File.ipynb">Download</a></p>
+<p><a class="reference external" href="https://colab.research.google.com/github/gduscher/MSE672-Introduction-to-TEM/blob/main/Introduction/CH1_04-Open_File.ipynb"><img alt="OpenInColab" src="https://colab.research.google.com/assets/colab-badge.svg" /></a></p>
+<p>part of</p>
+<p><a class="reference internal" href="../_MSE672_Intro_TEM.html"><span class="doc">MSE672: Introduction to Transmission Electron Microscopy</span></a></p>
+<p><strong>Spring 2027</strong> by Gerd Duscher</p>
+<p>Microscopy Facilities Institute of Advanced Materials &amp; Manufacturing Materials Science &amp; Engineering The University of Tennessee, Knoxville</p>
+<p>Background and methods to analysis and quantification of data acquired with transmission electron microscopes.</p>
+<hr class="docutils" />
+<p>Reading a dm file and translating the data in a python dictionary of <a class="reference external" href="https://pycroscopy.github.io/sidpy/">sidpy</a> datasets.</p>
+<p>The data can be stored in <a class="reference external" href="https://pycroscopy.github.io/pyNSID/">pyNSID</a> style hf5py file to be compatible with all packages in the <a class="reference external" href="https://pycroscopy.github.io/">pycroscopy</a> exosystem.</p>
+<p>Because, many other packages and programs for TEM data manipulation are based on the <code class="docutils literal notranslate"><span class="pre">hdf5</span></code> file-formats it is relatively easy to convert back and forward between them.</p>
+<section id="Import-packages-for-figures-and">
+<h2>Import packages for figures and<a class="headerlink" href="#Import-packages-for-figures-and" title="Link to this heading">¶</a></h2>
+<section id="Check-Installed-Packages">
+<h3>Check Installed Packages<a class="headerlink" href="#Check-Installed-Packages" title="Link to this heading">¶</a></h3>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[1]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">importlib.metadata</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">test_package</span><span class="p">(</span><span class="n">package_name</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Test if package exists and returns version or -1"""</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">version</span> <span class="o">=</span> <span class="n">importlib</span><span class="o">.</span><span class="n">metadata</span><span class="o">.</span><span class="n">version</span><span class="p">(</span><span class="n">package_name</span><span class="p">)</span>
+    <span class="k">except</span> <span class="n">importlib</span><span class="o">.</span><span class="n">metadata</span><span class="o">.</span><span class="n">PackageNotFoundError</span><span class="p">:</span>
+        <span class="n">version</span> <span class="o">=</span> <span class="s1">'-1'</span>
+    <span class="k">return</span> <span class="n">version</span>
+
+<span class="c1"># pyTEMlib setup ------------------</span>
+<span class="k">if</span> <span class="n">test_package</span><span class="p">(</span><span class="s1">'pyTEMlib'</span><span class="p">)</span> <span class="o">&lt;</span> <span class="s1">'0.2026.1.0'</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s1">'installing pyTEMlib'</span><span class="p">)</span>
+    <span class="o">!{</span>sys.executable<span class="o">}</span><span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span>pyTEMlib
+<span class="c1"># ------------------------------</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'done'</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+done
+</pre></div></div>
+</div>
+</section>
+<section id="Load-the-plotting-and-figure-packages">
+<h3>Load the plotting and figure packages<a class="headerlink" href="#Load-the-plotting-and-figure-packages" title="Link to this heading">¶</a></h3>
+<blockquote>
+<div><p>Note for Google Colab</p>
+<p><strong>Restart Session</strong> in the <strong>Runtime Menu</strong></p>
+</div></blockquote>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[2]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="o">%</span><span class="k">matplotlib</span> widget
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pylab</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">pyTEMlib</span>
+
+<span class="k">if</span> <span class="s1">'google.colab'</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">modules</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">google.colab</span><span class="w"> </span><span class="kn">import</span> <span class="n">output</span>
+    <span class="n">output</span><span class="o">.</span><span class="n">enable_custom_widget_manager</span><span class="p">()</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">google.colab</span><span class="w"> </span><span class="kn">import</span> <span class="n">drive</span>
+    <span class="n">drive</span><span class="o">.</span><span class="n">mount</span><span class="p">(</span><span class="s2">"/content/drive"</span><span class="p">)</span>
+
+<span class="c1"># For archiving reasons it is a good idea to print the version numbers out at this point</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'pyTEM version: '</span><span class="p">,</span><span class="n">pyTEMlib</span><span class="o">.</span><span class="n">__version__</span><span class="p">)</span>
+<span class="n">__notebook__</span><span class="o">=</span><span class="s1">'CH1_04-Reading_File'</span>
+<span class="n">__notebook_version__</span><span class="o">=</span><span class="s1">'2026_01_09'</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+pyTEM version:  0.2026.6.0
+</pre></div></div>
+</div>
+</section>
+</section>
+<section id="Open-a-file">
+<h2>Open a file<a class="headerlink" href="#Open-a-file" title="Link to this heading">¶</a></h2>
+<p>This function opens a hfd5 file in the pyNSID style which enables you to keep track of your data analysis.</p>
+<p>Please see the <a class="reference internal" href="CH1_02-Prerequisites.html#TEM-Library"><span class="std std-ref">Installation</span></a> notebook for installation.</p>
+<p>We want to consolidate files into one dataset that belongs together. For example a spectrum image dataset consists of:</p>
+<ul class="simple">
+<li><p>Survey image,</p></li>
+<li><p>EELS spectra</p></li>
+<li><p>Z-contrast image acquired simultaneously with the spectra.</p></li>
+</ul>
+<p>So load the top dataset first in the above example the survey image.</p>
+<p>Please note that the plotting routine of <code class="docutils literal notranslate"><span class="pre">matplotlib</span></code> was introduced in <a class="reference internal" href="CH1_03-Data_Representation.html"><span class="doc">Matplotlib and Numpy for Micrographs</span></a> notebook.</p>
+<p><strong>Use the file p1-3hr.dm3 from TEM_data directory for a practice run</strong></p>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[3]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># ------ Input ------- #</span>
+<span class="n">load_example</span> <span class="o">=</span> <span class="kc">False</span>
+<span class="c1"># -------------------- #</span>
+
+<span class="k">if</span> <span class="n">load_example</span> <span class="ow">and</span> <span class="s1">'google.colab'</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">modules</span><span class="p">:</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="s1">'./AL-DFoffset0.00.dm3'</span><span class="p">):</span>
+        <span class="o">!</span>wget<span class="w">  </span>https://github.com/gduscher/MSE672-Introduction-to-TEM/raw/main/example_data/AL-DFoffset0.00.dm3
+        <span class="o">!</span>wget<span class="w">  </span>https://github.com/gduscher/MSE672-Introduction-to-TEM/raw/main/example_data/p1-3-hr3.dm3
+
+<span class="c1"># Open file widget and select file which will be opened in code cell below</span>
+<span class="k">if</span> <span class="ow">not</span> <span class="n">load_example</span><span class="p">:</span>
+    <span class="n">drive_directory</span> <span class="o">=</span> <span class="n">pyTEMlib</span><span class="o">.</span><span class="n">file_tools</span><span class="o">.</span><span class="n">get_last_path</span><span class="p">()</span>
+    <span class="n">file_widget</span> <span class="o">=</span> <span class="n">pyTEMlib</span><span class="o">.</span><span class="n">file_tools</span><span class="o">.</span><span class="n">FileWidget</span><span class="p">(</span><span class="n">drive_directory</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<script type="application/vnd.jupyter.widget-view+json">{"model_id": "f6fb667a686642f2aba4e155023e75ae", "version_major": 2, "version_minor": 0}</script></div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<script type="application/vnd.jupyter.widget-view+json">{"model_id": "9e935c65fc204c0382f256fe45b621fb", "version_major": 2, "version_minor": 0}</script></div>
+</div>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[4]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">if</span> <span class="n">load_example</span><span class="p">:</span>
+    <span class="n">file_name</span> <span class="o">=</span> <span class="s1">'../example_data/p1-3-hr3.dm3'</span>
+    <span class="k">if</span> <span class="s1">'google.colab'</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">modules</span><span class="p">:</span>
+        <span class="n">file_name</span> <span class="o">=</span> <span class="s1">'./p1-3-hr3.dm3'</span>
+    <span class="n">datasets</span> <span class="o">=</span> <span class="n">pyTEMlib</span><span class="o">.</span><span class="n">file_tools</span><span class="o">.</span><span class="n">open_file</span><span class="p">(</span><span class="n">file_name</span><span class="p">)</span>
+    <span class="n">main_dataset</span> <span class="o">=</span> <span class="n">datasets</span><span class="p">[</span><span class="nb">list</span><span class="p">(</span><span class="n">datasets</span><span class="o">.</span><span class="n">keys</span><span class="p">())[</span><span class="mi">0</span><span class="p">]]</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">main_dataset</span> <span class="o">=</span> <span class="n">file_widget</span><span class="o">.</span><span class="n">selected_dataset</span>
+    <span class="n">datasets</span> <span class="o">=</span> <span class="n">file_widget</span><span class="o">.</span><span class="n">datasets</span>
+
+<span class="n">view</span> <span class="o">=</span> <span class="n">main_dataset</span><span class="o">.</span><span class="n">plot</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<script type="application/vnd.jupyter.widget-view+json">{"model_id": "00db70fe3b6547c9b25a77fa9fe7edd3", "version_major": 2, "version_minor": 0}</script></div>
+</div>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[6]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">chooser</span> <span class="o">=</span> <span class="n">pyTEMlib</span><span class="o">.</span><span class="n">file_tools</span><span class="o">.</span><span class="n">ChooseDataset</span><span class="p">(</span><span class="n">datasets</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<script type="application/vnd.jupyter.widget-view+json">{"model_id": "350b582c61fa438e891c26d3af38b61c", "version_major": 2, "version_minor": 0}</script></div>
+</div>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[7]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">chosen_dataset</span> <span class="o">=</span> <span class="n">chooser</span><span class="o">.</span><span class="n">dataset</span>
+<span class="n">v</span> <span class="o">=</span> <span class="n">chosen_dataset</span><span class="o">.</span><span class="n">plot</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<script type="application/vnd.jupyter.widget-view+json">{"model_id": "08ed7ccd58214810973ad19660ebfd67", "version_major": 2, "version_minor": 0}</script></div>
+</div>
+<p>Use the selection tool on left of the image and select a part of the image and then a part of the colorbar.</p>
+</section>
+<section id="Data-Structure">
+<h2>Data Structure<a class="headerlink" href="#Data-Structure" title="Link to this heading">¶</a></h2>
+<p>The data themselves reside in a python dictionary and the selected <code class="docutils literal notranslate"><span class="pre">sidpy</span> <span class="pre">dataset</span></code> which we name <code class="docutils literal notranslate"><span class="pre">main_dataset</span></code>.</p>
+<p>The current_dataset has additional information stored as attributes which can be accessed through their name.</p>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[8]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="n">main_dataset</span><span class="p">)</span>
+<span class="n">main_dataset</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+sidpy.Dataset of type SPECTRUM with:
+ dask.array&lt;add, shape=(2048,), dtype=uint16, chunksize=(1,), chunktype=numpy.ndarray&gt;
+ data contains: intensity (counts)
+ and Dimensions:
+energy_scale:  energy (eV) of size (2048,)
+ with metadata: [&#39;experiment&#39;, &#39;EDS&#39;, &#39;filename&#39;]
+</pre></div></div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[8]:
+</pre></div>
+</div>
+<div class="output_area rendered_html docutils container">
+<table>
+    <tr>
+        <td>
+            <table style="border-collapse: collapse;">
+                <thead>
+                    <tr>
+                        <td> </td>
+                        <th> Array </th>
+                        <th> Chunk </th>
+                    </tr>
+                </thead>
+                <tbody>
+
+                    <tr>
+                        <th> Bytes </th>
+                        <td> 4.00 kiB </td>
+                        <td> 2 B </td>
+                    </tr>
+
+                    <tr>
+                        <th> Shape </th>
+                        <td> (2048,) </td>
+                        <td> (1,) </td>
+                    </tr>
+                    <tr>
+                        <th> Dask graph </th>
+                        <td colspan="2"> 2048 chunks in 7 graph layers </td>
+                    </tr>
+                    <tr>
+                        <th> Data type </th>
+                        <td colspan="2"> uint16 numpy.ndarray </td>
+                    </tr>
+                </tbody>
+            </table>
+        </td>
+        <td>
+        <svg width="170" height="75" style="stroke:rgb(0,0,0);stroke-width:1" >
+
+  <!-- Horizontal lines -->
+  <line x1="0" y1="0" x2="120" y2="0" style="stroke-width:2" />
+  <line x1="0" y1="25" x2="120" y2="25" style="stroke-width:2" />
+
+  <!-- Vertical lines -->
+  <line x1="0" y1="0" x2="0" y2="25" style="stroke-width:2" />
+  <line x1="6" y1="0" x2="6" y2="25" />
+  <line x1="12" y1="0" x2="12" y2="25" />
+  <line x1="18" y1="0" x2="18" y2="25" />
+  <line x1="25" y1="0" x2="25" y2="25" />
+  <line x1="31" y1="0" x2="31" y2="25" />
+  <line x1="37" y1="0" x2="37" y2="25" />
+  <line x1="44" y1="0" x2="44" y2="25" />
+  <line x1="50" y1="0" x2="50" y2="25" />
+  <line x1="56" y1="0" x2="56" y2="25" />
+  <line x1="63" y1="0" x2="63" y2="25" />
+  <line x1="69" y1="0" x2="69" y2="25" />
+  <line x1="75" y1="0" x2="75" y2="25" />
+  <line x1="82" y1="0" x2="82" y2="25" />
+  <line x1="88" y1="0" x2="88" y2="25" />
+  <line x1="94" y1="0" x2="94" y2="25" />
+  <line x1="101" y1="0" x2="101" y2="25" />
+  <line x1="107" y1="0" x2="107" y2="25" />
+  <line x1="113" y1="0" x2="113" y2="25" />
+  <line x1="120" y1="0" x2="120" y2="25" style="stroke-width:2" />
+
+  <!-- Colored Rectangle -->
+  <polygon points="0.0,0.0 120.0,0.0 120.0,25.412616514582485 0.0,25.412616514582485" style="fill:#8B4903A0;stroke-width:0"/>
+
+  <!-- Text -->
+  <text x="60.0" y="45.41261651458248" font-size="1.0rem" font-weight="100" text-anchor="middle" >2048</text>
+  <text x="140.0" y="12.706308257291242" font-size="1.0rem" font-weight="100" text-anchor="middle" transform="rotate(0,140.0,12.706308257291242)">1</text>
+</svg>
+        </td>
+    </tr>
+</table></div>
+</div>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[9]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'size of current dataset is </span><span class="si">{</span><span class="n">main_dataset</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+size of current dataset is (2048,)
+</pre></div></div>
+</div>
+<p>The current_dataset has additional information stored as attributes which can be accessed through their name.</p>
+<p>There are two dictionaries within that attributes:</p>
+<ul class="simple">
+<li><p><strong>metadata</strong></p></li>
+<li><p><strong>original_metadata</strong></p></li>
+</ul>
+<p>which contain additional information about the data</p>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[10]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="s1">'title: '</span><span class="p">,</span> <span class="n">main_dataset</span><span class="o">.</span><span class="n">title</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'data type: '</span><span class="p">,</span> <span class="n">main_dataset</span><span class="o">.</span><span class="n">data_type</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">datasets</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">datasets</span><span class="p">[</span><span class="n">key</span><span class="p">]</span><span class="o">.</span><span class="n">original_metadata</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
+
+<span class="n">main_dataset</span><span class="o">.</span><span class="n">metadata</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+title:  EDS_SuperX
+data type:  DataType.SPECTRUM
+SuperX
+dict_keys([&#39;Core&#39;, &#39;Instrument&#39;, &#39;Acquisition&#39;, &#39;Optics&#39;, &#39;EnergyFilter&#39;, &#39;Stage&#39;, &#39;Scan&#39;, &#39;Vacuum&#39;, &#39;Detectors&#39;, &#39;BinaryResult&#39;, &#39;Sample&#39;, &#39;GasInjectionSystems&#39;, &#39;CustomProperties&#39;, &#39;AcquisitionSettings&#39;])
+Channel_000
+dict_keys([&#39;ApplicationBounds&#39;, &#39;HasWindowPosition&#39;, &#39;Name&#39;, &#39;NextDocumentObjectID&#39;, &#39;WindowPosition&#39;, &#39;original_filename&#39;, &#39;DM&#39;, &#39;DocumentObjectList&#39;, &#39;FrameCreator&#39;, &#39;ImageData&#39;, &#39;ImageSourceList&#39;, &#39;ImageTags&#39;, &#39;MinVersionList&#39;, &#39;SentinelList&#39;, &#39;TextDocumentObjectList&#39;, &#39;Thumbnails&#39;, &#39;UniqueID&#39;])
+</pre></div></div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[10]:
+</pre></div>
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+{&#39;experiment&#39;: {&#39;detector&#39;: &#39;SuperXG23&#39;,
+  &#39;acceleration_voltage&#39;: 200000.0,
+  &#39;microscope&#39;: &#39;Titan&#39;,
+  &#39;start_date_time&#39;: 1744132943,
+  &#39;collection_angle&#39;: -1.0,
+  &#39;convergence_angle&#39;: 0.029997306394484304,
+  &#39;probe_mode&#39;: &#39;convergent&#39;,
+  &#39;stage&#39;: {&#39;holder&#39;: &#39;&#39;,
+   &#39;position&#39;: {&#39;x&#39;: -8.882850000000131e-06,
+    &#39;y&#39;: -7.359046200000003e-05,
+    &#39;z&#39;: -8.842238910584764e-05},
+   &#39;tilt&#39;: {&#39;alpha&#39;: -0.017956972000000068, &#39;beta&#39;: 0.013796762563288212}},
+  &#39;instrument&#39;: &#39;Spectra4018&#39;,
+  &#39;current&#39;: 3.2020921599819477e-10,
+  &#39;pixel_time&#39;: 0.0,
+  &#39;exposure_time&#39;: 4.7841439999999995,
+  &#39;collection_angle_end&#39;: -1.0},
+ &#39;EDS&#39;: {&#39;detector&#39;: {&#39;layers&#39;: {13: {&#39;thickness&#39;: 5e-08,
+     &#39;Z&#39;: 13,
+     &#39;element&#39;: &#39;Al&#39;}},
+   &#39;SiDeadThickness&#39;: 1.3e-07,
+   &#39;SiLiveThickness&#39;: 0.05,
+   &#39;detector_area&#39;: 2.9999999999999997e-05,
+   &#39;energy_resolution&#39;: 125,
+   &#39;start_energy&#39;: 120,
+   &#39;start_channel&#39;: 100,
+   &#39;ElevationAngle&#39;: 0.31415927,
+   &#39;AzimuthAngle&#39;: 3.9269908169872414,
+   &#39;RealTime&#39;: 26.2338126,
+   &#39;LiveTime&#39;: 25.20496870466589}},
+ &#39;filename&#39;: &#39;C:\\Users\\gduscher\\OneDrive - University of Tennessee\\GitHub\\pyTEMlib\\example_data\\EDS-STO.emd&#39;}
+</pre></div></div>
+</div>
+</section>
+<section id="id1">
+<h2>Data Structure<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<p>The datasets variable is a dictionary (like a directory in a file system) which containes contains datasets.</p>
+<p>Below I show how to access one of those datasets with a pull down menu.</p>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[11]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">chooser</span> <span class="o">=</span> <span class="n">pyTEMlib</span><span class="o">.</span><span class="n">file_tools</span><span class="o">.</span><span class="n">ChooseDataset</span><span class="p">(</span><span class="n">datasets</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<script type="application/vnd.jupyter.widget-view+json">{"model_id": "18cdd1e7018145269022a5c8fef92aa6", "version_major": 2, "version_minor": 0}</script></div>
+</div>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[12]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">current_dataset</span> <span class="o">=</span> <span class="n">chooser</span><span class="o">.</span><span class="n">dataset</span>
+<span class="n">view</span> <span class="o">=</span> <span class="n">current_dataset</span><span class="o">.</span><span class="n">plot</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<script type="application/vnd.jupyter.widget-view+json">{"model_id": "1314c2cfc5a84a06bf3ee93b1eda8a61", "version_major": 2, "version_minor": 0}</script></div>
+</div>
+<p>An important attribute in <code class="docutils literal notranslate"><span class="pre">current_dataset</span></code> is the <code class="docutils literal notranslate"><span class="pre">original_metadata</span></code> group, where all the original metadata of your file reside in the <code class="docutils literal notranslate"><span class="pre">attributes</span></code>. This is usually a long list for <code class="docutils literal notranslate"><span class="pre">dm3</span></code> files.</p>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[13]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">current_dataset</span><span class="o">.</span><span class="n">original_metadata</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[13]:
+</pre></div>
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+dict_keys([&#39;ApplicationBounds&#39;, &#39;HasWindowPosition&#39;, &#39;Name&#39;, &#39;NextDocumentObjectID&#39;, &#39;WindowPosition&#39;, &#39;original_filename&#39;, &#39;DM&#39;, &#39;DocumentObjectList&#39;, &#39;FrameCreator&#39;, &#39;ImageData&#39;, &#39;ImageSourceList&#39;, &#39;ImageTags&#39;, &#39;MinVersionList&#39;, &#39;SentinelList&#39;, &#39;TextDocumentObjectList&#39;, &#39;Thumbnails&#39;, &#39;UniqueID&#39;])
+</pre></div></div>
+</div>
+<p>The original_metadata attribute has all information stored from the orginal file. &gt; No information will get lost</p>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[14]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">for</span> <span class="n">key</span><span class="p">,</span><span class="n">value</span> <span class="ow">in</span> <span class="n">current_dataset</span><span class="o">.</span><span class="n">original_metadata</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">current_dataset</span><span class="o">.</span><span class="n">h5_dataset</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+ApplicationBounds [   0    0 1471 2423]
+HasWindowPosition 1
+Name HAADF Image (SI Survey)
+NextDocumentObjectID 12
+WindowPosition [  45   11  598 1013]
+original_filename C:\Users\gduscher\OneDrive - University of Tennessee\GitHub\pyTEMlib\example_data\2-STEM SI.dm4
+DM {&#39;dm_version&#39;: np.int64(4), &#39;file_size&#39;: np.int64(9280596), &#39;full_file_name&#39;: &#39;C:\\Users\\gduscher\\OneDrive - University of Tennessee\\GitHub\\pyTEMlib\\example_data\\2-STEM SI.dm4&#39;}
+DocumentObjectList {&#39;0&#39;: {&#39;AnnotationType&#39;: np.int64(20), &#39;BackgroundColor&#39;: array([-1, -1, -1]), &#39;BackgroundMode&#39;: np.int64(2), &#39;CompoundID&#39;: np.int64(8), &#39;FillMode&#39;: np.int64(1), &#39;ForegroundColor&#39;: array([0, 0, 0]), &#39;HasBackground&#39;: np.int64(0), &#39;ImageDisplayType&#39;: np.int64(1), &#39;ImageSource&#39;: np.int64(0), &#39;IsMoveable&#39;: np.int64(1), &#39;IsResizable&#39;: np.int64(1), &#39;IsSelectable&#39;: np.int64(1), &#39;IsTransferrable&#39;: np.int64(1), &#39;IsTranslatable&#39;: np.int64(1), &#39;IsVisible&#39;: np.int64(1), &#39;Rectangle&#39;: array([  0.,   0., 841., 841.]), &#39;RestrictionStyle&#39;: np.int64(0), &#39;UniqueID&#39;: np.int64(8), &#39;AnnotationGroupList&#39;: {&#39;0&#39;: {&#39;AnnotationType&#39;: np.int64(31), &#39;BackgroundColor&#39;: array([     0,  25957, -23388]), &#39;BackgroundMode&#39;: np.int64(2), &#39;FillMode&#39;: np.int64(2), &#39;ForegroundColor&#39;: array([     0, -26215,  -1543]), &#39;HasBackground&#39;: np.int64(0), &#39;IsMoveable&#39;: np.int64(1), &#39;IsResizable&#39;: np.int64(1), &#39;IsSelectable&#39;: np.int64(1), &#39;IsTransferrable&#39;: np.int64(1), &#39;IsTranslatable&#39;: np.int64(1), &#39;IsVisible&#39;: np.int64(1), &#39;Rectangle&#39;: array([452.,  32., 480., 176.]), &#39;RestrictionStyle&#39;: np.int64(0), &#39;TextOffsetH&#39;: np.float64(1.0), &#39;TextOffsetV&#39;: np.float64(1.0), &#39;TextWidth&#39;: np.float64(16.43659782409668), &#39;UniqueID&#39;: np.int64(9), &#39;Font&#39;: {&#39;Attributes&#39;: np.int64(7), &#39;FamilyName&#39;: &#39;Lucida Console&#39;, &#39;Size&#39;: np.int64(7)}, &#39;ObjectTags&#39;: {}}, &#39;1&#39;: {&#39;AnnotationType&#39;: np.int64(23), &#39;BackgroundColor&#39;: array([-1, -1, -1]), &#39;BackgroundMode&#39;: np.int64(2), &#39;BorderThickness&#39;: np.float64(1.0), &#39;Color&#39;: array([     0, -28785,      0]), &#39;DrawFill&#39;: np.int64(1), &#39;FillColor&#39;: array([     0, -16449,      0]), &#39;FillMode&#39;: np.int64(2), &#39;FillTransparency&#39;: np.float64(0.949999988079071), &#39;ForegroundColor&#39;: array([0, 0, 0]), &#39;HasBackground&#39;: np.int64(0), &#39;IsDeletable&#39;: np.int64(1), &#39;IsMoveable&#39;: np.int64(0), &#39;IsResizable&#39;: np.int64(0), &#39;IsSelectable&#39;: np.int64(1), &#39;IsTransferrable&#39;: np.int64(1), &#39;IsTranslatable&#39;: np.int64(1), &#39;IsVisible&#39;: np.int64(1), &#39;IsVolatile&#39;: np.int64(0), &#39;Label&#39;: &#39;Spectrum Image&#39;, &#39;Name&#39;: &#39;Spectrum Image&#39;, &#39;Rectangle&#39;: array([ 88., 240., 202., 414.]), &#39;RestrictToDisplay&#39;: np.int64(1), &#39;RestrictionStyle&#39;: np.int64(0), &#39;RotationAngle&#39;: np.float64(0.0), &#39;SelectionStyle&#39;: np.int64(1), &#39;UniqueID&#39;: np.int64(10), &#39;ObjectTags&#39;: {}}}, &#39;ImageDisplayInfo&#39;: {&#39;BrightColor&#39;: array([-1, -1, -1]), &#39;Brightness&#39;: np.float64(0.5), &#39;CLUT&#39;: array([[     0,      0,      0],
+       [   257,    257,    257],
+       [   514,    514,    514],
+       [   771,    771,    771],
+       [  1028,   1028,   1028],
+       [  1285,   1285,   1285],
+       [  1542,   1542,   1542],
+       [  1799,   1799,   1799],
+       [  2056,   2056,   2056],
+       [  2313,   2313,   2313],
+       [  2570,   2570,   2570],
+       [  2827,   2827,   2827],
+       [  3084,   3084,   3084],
+       [  3341,   3341,   3341],
+       [  3598,   3598,   3598],
+       [  3855,   3855,   3855],
+       [  4112,   4112,   4112],
+       [  4369,   4369,   4369],
+       [  4626,   4626,   4626],
+       [  4883,   4883,   4883],
+       [  5140,   5140,   5140],
+       [  5397,   5397,   5397],
+       [  5654,   5654,   5654],
+       [  5911,   5911,   5911],
+       [  6168,   6168,   6168],
+       [  6425,   6425,   6425],
+       [  6682,   6682,   6682],
+       [  6939,   6939,   6939],
+       [  7196,   7196,   7196],
+       [  7453,   7453,   7453],
+       [  7710,   7710,   7710],
+       [  7967,   7967,   7967],
+       [  8224,   8224,   8224],
+       [  8481,   8481,   8481],
+       [  8738,   8738,   8738],
+       [  8995,   8995,   8995],
+       [  9252,   9252,   9252],
+       [  9509,   9509,   9509],
+       [  9766,   9766,   9766],
+       [ 10023,  10023,  10023],
+       [ 10280,  10280,  10280],
+       [ 10537,  10537,  10537],
+       [ 10794,  10794,  10794],
+       [ 11051,  11051,  11051],
+       [ 11308,  11308,  11308],
+       [ 11565,  11565,  11565],
+       [ 11822,  11822,  11822],
+       [ 12079,  12079,  12079],
+       [ 12336,  12336,  12336],
+       [ 12593,  12593,  12593],
+       [ 12850,  12850,  12850],
+       [ 13107,  13107,  13107],
+       [ 13364,  13364,  13364],
+       [ 13621,  13621,  13621],
+       [ 13878,  13878,  13878],
+       [ 14135,  14135,  14135],
+       [ 14392,  14392,  14392],
+       [ 14649,  14649,  14649],
+       [ 14906,  14906,  14906],
+       [ 15163,  15163,  15163],
+       [ 15420,  15420,  15420],
+       [ 15677,  15677,  15677],
+       [ 15934,  15934,  15934],
+       [ 16191,  16191,  16191],
+       [ 16448,  16448,  16448],
+       [ 16705,  16705,  16705],
+       [ 16962,  16962,  16962],
+       [ 17219,  17219,  17219],
+       [ 17476,  17476,  17476],
+       [ 17733,  17733,  17733],
+       [ 17990,  17990,  17990],
+       [ 18247,  18247,  18247],
+       [ 18504,  18504,  18504],
+       [ 18761,  18761,  18761],
+       [ 19018,  19018,  19018],
+       [ 19275,  19275,  19275],
+       [ 19532,  19532,  19532],
+       [ 19789,  19789,  19789],
+       [ 20046,  20046,  20046],
+       [ 20303,  20303,  20303],
+       [ 20560,  20560,  20560],
+       [ 20817,  20817,  20817],
+       [ 21074,  21074,  21074],
+       [ 21331,  21331,  21331],
+       [ 21588,  21588,  21588],
+       [ 21845,  21845,  21845],
+       [ 22102,  22102,  22102],
+       [ 22359,  22359,  22359],
+       [ 22616,  22616,  22616],
+       [ 22873,  22873,  22873],
+       [ 23130,  23130,  23130],
+       [ 23387,  23387,  23387],
+       [ 23644,  23644,  23644],
+       [ 23901,  23901,  23901],
+       [ 24158,  24158,  24158],
+       [ 24415,  24415,  24415],
+       [ 24672,  24672,  24672],
+       [ 24929,  24929,  24929],
+       [ 25186,  25186,  25186],
+       [ 25443,  25443,  25443],
+       [ 25700,  25700,  25700],
+       [ 25957,  25957,  25957],
+       [ 26214,  26214,  26214],
+       [ 26471,  26471,  26471],
+       [ 26728,  26728,  26728],
+       [ 26985,  26985,  26985],
+       [ 27242,  27242,  27242],
+       [ 27499,  27499,  27499],
+       [ 27756,  27756,  27756],
+       [ 28013,  28013,  28013],
+       [ 28270,  28270,  28270],
+       [ 28527,  28527,  28527],
+       [ 28784,  28784,  28784],
+       [ 29041,  29041,  29041],
+       [ 29298,  29298,  29298],
+       [ 29555,  29555,  29555],
+       [ 29812,  29812,  29812],
+       [ 30069,  30069,  30069],
+       [ 30326,  30326,  30326],
+       [ 30583,  30583,  30583],
+       [ 30840,  30840,  30840],
+       [ 31097,  31097,  31097],
+       [ 31354,  31354,  31354],
+       [ 31611,  31611,  31611],
+       [ 31868,  31868,  31868],
+       [ 32125,  32125,  32125],
+       [ 32382,  32382,  32382],
+       [ 32639,  32639,  32639],
+       [-32640, -32640, -32640],
+       [-32383, -32383, -32383],
+       [-32126, -32126, -32126],
+       [-31869, -31869, -31869],
+       [-31612, -31612, -31612],
+       [-31355, -31355, -31355],
+       [-31098, -31098, -31098],
+       [-30841, -30841, -30841],
+       [-30584, -30584, -30584],
+       [-30327, -30327, -30327],
+       [-30070, -30070, -30070],
+       [-29813, -29813, -29813],
+       [-29556, -29556, -29556],
+       [-29299, -29299, -29299],
+       [-29042, -29042, -29042],
+       [-28785, -28785, -28785],
+       [-28528, -28528, -28528],
+       [-28271, -28271, -28271],
+       [-28014, -28014, -28014],
+       [-27757, -27757, -27757],
+       [-27500, -27500, -27500],
+       [-27243, -27243, -27243],
+       [-26986, -26986, -26986],
+       [-26729, -26729, -26729],
+       [-26472, -26472, -26472],
+       [-26215, -26215, -26215],
+       [-25958, -25958, -25958],
+       [-25701, -25701, -25701],
+       [-25444, -25444, -25444],
+       [-25187, -25187, -25187],
+       [-24930, -24930, -24930],
+       [-24673, -24673, -24673],
+       [-24416, -24416, -24416],
+       [-24159, -24159, -24159],
+       [-23902, -23902, -23902],
+       [-23645, -23645, -23645],
+       [-23388, -23388, -23388],
+       [-23131, -23131, -23131],
+       [-22874, -22874, -22874],
+       [-22617, -22617, -22617],
+       [-22360, -22360, -22360],
+       [-22103, -22103, -22103],
+       [-21846, -21846, -21846],
+       [-21589, -21589, -21589],
+       [-21332, -21332, -21332],
+       [-21075, -21075, -21075],
+       [-20818, -20818, -20818],
+       [-20561, -20561, -20561],
+       [-20304, -20304, -20304],
+       [-20047, -20047, -20047],
+       [-19790, -19790, -19790],
+       [-19533, -19533, -19533],
+       [-19276, -19276, -19276],
+       [-19019, -19019, -19019],
+       [-18762, -18762, -18762],
+       [-18505, -18505, -18505],
+       [-18248, -18248, -18248],
+       [-17991, -17991, -17991],
+       [-17734, -17734, -17734],
+       [-17477, -17477, -17477],
+       [-17220, -17220, -17220],
+       [-16963, -16963, -16963],
+       [-16706, -16706, -16706],
+       [-16449, -16449, -16449],
+       [-16192, -16192, -16192],
+       [-15935, -15935, -15935],
+       [-15678, -15678, -15678],
+       [-15421, -15421, -15421],
+       [-15164, -15164, -15164],
+       [-14907, -14907, -14907],
+       [-14650, -14650, -14650],
+       [-14393, -14393, -14393],
+       [-14136, -14136, -14136],
+       [-13879, -13879, -13879],
+       [-13622, -13622, -13622],
+       [-13365, -13365, -13365],
+       [-13108, -13108, -13108],
+       [-12851, -12851, -12851],
+       [-12594, -12594, -12594],
+       [-12337, -12337, -12337],
+       [-12080, -12080, -12080],
+       [-11823, -11823, -11823],
+       [-11566, -11566, -11566],
+       [-11309, -11309, -11309],
+       [-11052, -11052, -11052],
+       [-10795, -10795, -10795],
+       [-10538, -10538, -10538],
+       [-10281, -10281, -10281],
+       [-10024, -10024, -10024],
+       [ -9767,  -9767,  -9767],
+       [ -9510,  -9510,  -9510],
+       [ -9253,  -9253,  -9253],
+       [ -8996,  -8996,  -8996],
+       [ -8739,  -8739,  -8739],
+       [ -8482,  -8482,  -8482],
+       [ -8225,  -8225,  -8225],
+       [ -7968,  -7968,  -7968],
+       [ -7711,  -7711,  -7711],
+       [ -7454,  -7454,  -7454],
+       [ -7197,  -7197,  -7197],
+       [ -6940,  -6940,  -6940],
+       [ -6683,  -6683,  -6683],
+       [ -6426,  -6426,  -6426],
+       [ -6169,  -6169,  -6169],
+       [ -5912,  -5912,  -5912],
+       [ -5655,  -5655,  -5655],
+       [ -5398,  -5398,  -5398],
+       [ -5141,  -5141,  -5141],
+       [ -4884,  -4884,  -4884],
+       [ -4627,  -4627,  -4627],
+       [ -4370,  -4370,  -4370],
+       [ -4113,  -4113,  -4113],
+       [ -3856,  -3856,  -3856],
+       [ -3599,  -3599,  -3599],
+       [ -3342,  -3342,  -3342],
+       [ -3085,  -3085,  -3085],
+       [ -2828,  -2828,  -2828],
+       [ -2571,  -2571,  -2571],
+       [ -2314,  -2314,  -2314],
+       [ -2057,  -2057,  -2057],
+       [ -1800,  -1800,  -1800],
+       [ -1543,  -1543,  -1543],
+       [ -1286,  -1286,  -1286],
+       [ -1029,  -1029,  -1029],
+       [  -772,   -772,   -772],
+       [  -515,   -515,   -515],
+       [  -258,   -258,   -258],
+       [    -1,     -1,     -1]]), &#39;CLUTName&#39;: &#39;Greyscale&#39;, &#39;CaptionOn&#39;: np.int64(0), &#39;CaptionSize&#39;: np.int64(14), &#39;ComplexMode&#39;: np.int64(4), &#39;ComplexRange&#39;: np.float64(1000.0), &#39;Contrast&#39;: np.float64(0.5), &#39;ContrastMode&#39;: np.int64(1), &#39;DiffractionMode&#39;: np.int64(0), &#39;DoAutoSurvey&#39;: np.int64(1), &#39;EstimatedMax&#39;: np.float64(1387590.0), &#39;EstimatedMaxTrimPercentage&#39;: np.float64(0.0010000000474974513), &#39;EstimatedMin&#39;: np.float64(13998207.0), &#39;EstimatedMinTrimPercentage&#39;: np.float64(0.0010000000474974513), &#39;Gamma&#39;: np.float64(0.5), &#39;HiLimitContrastDeltaTriggerPercentage&#39;: np.float64(0.0), &#39;HighLimit&#39;: np.float64(12941421.0), &#39;IsIgnoreGirdBar&#39;: np.int64(0), &#39;IsInverted&#39;: np.int64(0), &#39;LowLimit&#39;: np.float64(1407602.0), &#39;LowLimitContrastDeltaTriggerPercentage&#39;: np.float64(0.0), &#39;MinimumContrast&#39;: np.float64(0.0), &#39;RangeAdjust&#39;: np.float64(1.0), &#39;SparseSurvey_GridSize&#39;: np.int64(32), &#39;SparseSurvey_NumberPixels&#39;: np.int64(64), &#39;SparseSurvey_UseNumberPixels&#39;: np.int64(1), &#39;SurveyTechique&#39;: np.int64(1), &#39;DimensionLabels&#39;: {&#39;0&#39;: &#39;&#39;}, &#39;MainSliceId&#39;: {&#39;0&#39;: np.int64(0)}}, &#39;ObjectTags&#39;: {&#39;__is_not_copy&#39;: np.int64(1), &#39;__was_selected&#39;: np.int64(0)}}, &#39;1&#39;: {&#39;AnnotationType&#39;: np.int64(20), &#39;BackgroundColor&#39;: array([-1, -1, -1]), &#39;BackgroundMode&#39;: np.int64(2), &#39;CompoundID&#39;: np.int64(9), &#39;FillMode&#39;: np.int64(1), &#39;ForegroundColor&#39;: array([0, 0, 0]), &#39;HasBackground&#39;: np.int64(0), &#39;ImageDisplayType&#39;: np.int64(1), &#39;ImageSource&#39;: np.int64(1), &#39;IsMoveable&#39;: np.int64(1), &#39;IsResizable&#39;: np.int64(1), &#39;IsSelectable&#39;: np.int64(1), &#39;IsTransferrable&#39;: np.int64(1), &#39;IsTranslatable&#39;: np.int64(1), &#39;IsVisible&#39;: np.int64(1), &#39;Rectangle&#39;: array([  0.        ,   0.        , 549.        , 839.64703369]), &#39;RestrictionStyle&#39;: np.int64(0), &#39;UniqueID&#39;: np.int64(8), &#39;AnnotationGroupList&#39;: {}, &#39;ImageDisplayInfo&#39;: {&#39;BrightColor&#39;: array([-1, -1, -1]), &#39;Brightness&#39;: np.float64(0.5), &#39;CLUT&#39;: array([[     0,      0,      0],
+       [   257,    257,    257],
+       [   514,    514,    514],
+       [   771,    771,    771],
+       [  1028,   1028,   1028],
+       [  1285,   1285,   1285],
+       [  1542,   1542,   1542],
+       [  1799,   1799,   1799],
+       [  2056,   2056,   2056],
+       [  2313,   2313,   2313],
+       [  2570,   2570,   2570],
+       [  2827,   2827,   2827],
+       [  3084,   3084,   3084],
+       [  3341,   3341,   3341],
+       [  3598,   3598,   3598],
+       [  3855,   3855,   3855],
+       [  4112,   4112,   4112],
+       [  4369,   4369,   4369],
+       [  4626,   4626,   4626],
+       [  4883,   4883,   4883],
+       [  5140,   5140,   5140],
+       [  5397,   5397,   5397],
+       [  5654,   5654,   5654],
+       [  5911,   5911,   5911],
+       [  6168,   6168,   6168],
+       [  6425,   6425,   6425],
+       [  6682,   6682,   6682],
+       [  6939,   6939,   6939],
+       [  7196,   7196,   7196],
+       [  7453,   7453,   7453],
+       [  7710,   7710,   7710],
+       [  7967,   7967,   7967],
+       [  8224,   8224,   8224],
+       [  8481,   8481,   8481],
+       [  8738,   8738,   8738],
+       [  8995,   8995,   8995],
+       [  9252,   9252,   9252],
+       [  9509,   9509,   9509],
+       [  9766,   9766,   9766],
+       [ 10023,  10023,  10023],
+       [ 10280,  10280,  10280],
+       [ 10537,  10537,  10537],
+       [ 10794,  10794,  10794],
+       [ 11051,  11051,  11051],
+       [ 11308,  11308,  11308],
+       [ 11565,  11565,  11565],
+       [ 11822,  11822,  11822],
+       [ 12079,  12079,  12079],
+       [ 12336,  12336,  12336],
+       [ 12593,  12593,  12593],
+       [ 12850,  12850,  12850],
+       [ 13107,  13107,  13107],
+       [ 13364,  13364,  13364],
+       [ 13621,  13621,  13621],
+       [ 13878,  13878,  13878],
+       [ 14135,  14135,  14135],
+       [ 14392,  14392,  14392],
+       [ 14649,  14649,  14649],
+       [ 14906,  14906,  14906],
+       [ 15163,  15163,  15163],
+       [ 15420,  15420,  15420],
+       [ 15677,  15677,  15677],
+       [ 15934,  15934,  15934],
+       [ 16191,  16191,  16191],
+       [ 16448,  16448,  16448],
+       [ 16705,  16705,  16705],
+       [ 16962,  16962,  16962],
+       [ 17219,  17219,  17219],
+       [ 17476,  17476,  17476],
+       [ 17733,  17733,  17733],
+       [ 17990,  17990,  17990],
+       [ 18247,  18247,  18247],
+       [ 18504,  18504,  18504],
+       [ 18761,  18761,  18761],
+       [ 19018,  19018,  19018],
+       [ 19275,  19275,  19275],
+       [ 19532,  19532,  19532],
+       [ 19789,  19789,  19789],
+       [ 20046,  20046,  20046],
+       [ 20303,  20303,  20303],
+       [ 20560,  20560,  20560],
+       [ 20817,  20817,  20817],
+       [ 21074,  21074,  21074],
+       [ 21331,  21331,  21331],
+       [ 21588,  21588,  21588],
+       [ 21845,  21845,  21845],
+       [ 22102,  22102,  22102],
+       [ 22359,  22359,  22359],
+       [ 22616,  22616,  22616],
+       [ 22873,  22873,  22873],
+       [ 23130,  23130,  23130],
+       [ 23387,  23387,  23387],
+       [ 23644,  23644,  23644],
+       [ 23901,  23901,  23901],
+       [ 24158,  24158,  24158],
+       [ 24415,  24415,  24415],
+       [ 24672,  24672,  24672],
+       [ 24929,  24929,  24929],
+       [ 25186,  25186,  25186],
+       [ 25443,  25443,  25443],
+       [ 25700,  25700,  25700],
+       [ 25957,  25957,  25957],
+       [ 26214,  26214,  26214],
+       [ 26471,  26471,  26471],
+       [ 26728,  26728,  26728],
+       [ 26985,  26985,  26985],
+       [ 27242,  27242,  27242],
+       [ 27499,  27499,  27499],
+       [ 27756,  27756,  27756],
+       [ 28013,  28013,  28013],
+       [ 28270,  28270,  28270],
+       [ 28527,  28527,  28527],
+       [ 28784,  28784,  28784],
+       [ 29041,  29041,  29041],
+       [ 29298,  29298,  29298],
+       [ 29555,  29555,  29555],
+       [ 29812,  29812,  29812],
+       [ 30069,  30069,  30069],
+       [ 30326,  30326,  30326],
+       [ 30583,  30583,  30583],
+       [ 30840,  30840,  30840],
+       [ 31097,  31097,  31097],
+       [ 31354,  31354,  31354],
+       [ 31611,  31611,  31611],
+       [ 31868,  31868,  31868],
+       [ 32125,  32125,  32125],
+       [ 32382,  32382,  32382],
+       [ 32639,  32639,  32639],
+       [-32640, -32640, -32640],
+       [-32383, -32383, -32383],
+       [-32126, -32126, -32126],
+       [-31869, -31869, -31869],
+       [-31612, -31612, -31612],
+       [-31355, -31355, -31355],
+       [-31098, -31098, -31098],
+       [-30841, -30841, -30841],
+       [-30584, -30584, -30584],
+       [-30327, -30327, -30327],
+       [-30070, -30070, -30070],
+       [-29813, -29813, -29813],
+       [-29556, -29556, -29556],
+       [-29299, -29299, -29299],
+       [-29042, -29042, -29042],
+       [-28785, -28785, -28785],
+       [-28528, -28528, -28528],
+       [-28271, -28271, -28271],
+       [-28014, -28014, -28014],
+       [-27757, -27757, -27757],
+       [-27500, -27500, -27500],
+       [-27243, -27243, -27243],
+       [-26986, -26986, -26986],
+       [-26729, -26729, -26729],
+       [-26472, -26472, -26472],
+       [-26215, -26215, -26215],
+       [-25958, -25958, -25958],
+       [-25701, -25701, -25701],
+       [-25444, -25444, -25444],
+       [-25187, -25187, -25187],
+       [-24930, -24930, -24930],
+       [-24673, -24673, -24673],
+       [-24416, -24416, -24416],
+       [-24159, -24159, -24159],
+       [-23902, -23902, -23902],
+       [-23645, -23645, -23645],
+       [-23388, -23388, -23388],
+       [-23131, -23131, -23131],
+       [-22874, -22874, -22874],
+       [-22617, -22617, -22617],
+       [-22360, -22360, -22360],
+       [-22103, -22103, -22103],
+       [-21846, -21846, -21846],
+       [-21589, -21589, -21589],
+       [-21332, -21332, -21332],
+       [-21075, -21075, -21075],
+       [-20818, -20818, -20818],
+       [-20561, -20561, -20561],
+       [-20304, -20304, -20304],
+       [-20047, -20047, -20047],
+       [-19790, -19790, -19790],
+       [-19533, -19533, -19533],
+       [-19276, -19276, -19276],
+       [-19019, -19019, -19019],
+       [-18762, -18762, -18762],
+       [-18505, -18505, -18505],
+       [-18248, -18248, -18248],
+       [-17991, -17991, -17991],
+       [-17734, -17734, -17734],
+       [-17477, -17477, -17477],
+       [-17220, -17220, -17220],
+       [-16963, -16963, -16963],
+       [-16706, -16706, -16706],
+       [-16449, -16449, -16449],
+       [-16192, -16192, -16192],
+       [-15935, -15935, -15935],
+       [-15678, -15678, -15678],
+       [-15421, -15421, -15421],
+       [-15164, -15164, -15164],
+       [-14907, -14907, -14907],
+       [-14650, -14650, -14650],
+       [-14393, -14393, -14393],
+       [-14136, -14136, -14136],
+       [-13879, -13879, -13879],
+       [-13622, -13622, -13622],
+       [-13365, -13365, -13365],
+       [-13108, -13108, -13108],
+       [-12851, -12851, -12851],
+       [-12594, -12594, -12594],
+       [-12337, -12337, -12337],
+       [-12080, -12080, -12080],
+       [-11823, -11823, -11823],
+       [-11566, -11566, -11566],
+       [-11309, -11309, -11309],
+       [-11052, -11052, -11052],
+       [-10795, -10795, -10795],
+       [-10538, -10538, -10538],
+       [-10281, -10281, -10281],
+       [-10024, -10024, -10024],
+       [ -9767,  -9767,  -9767],
+       [ -9510,  -9510,  -9510],
+       [ -9253,  -9253,  -9253],
+       [ -8996,  -8996,  -8996],
+       [ -8739,  -8739,  -8739],
+       [ -8482,  -8482,  -8482],
+       [ -8225,  -8225,  -8225],
+       [ -7968,  -7968,  -7968],
+       [ -7711,  -7711,  -7711],
+       [ -7454,  -7454,  -7454],
+       [ -7197,  -7197,  -7197],
+       [ -6940,  -6940,  -6940],
+       [ -6683,  -6683,  -6683],
+       [ -6426,  -6426,  -6426],
+       [ -6169,  -6169,  -6169],
+       [ -5912,  -5912,  -5912],
+       [ -5655,  -5655,  -5655],
+       [ -5398,  -5398,  -5398],
+       [ -5141,  -5141,  -5141],
+       [ -4884,  -4884,  -4884],
+       [ -4627,  -4627,  -4627],
+       [ -4370,  -4370,  -4370],
+       [ -4113,  -4113,  -4113],
+       [ -3856,  -3856,  -3856],
+       [ -3599,  -3599,  -3599],
+       [ -3342,  -3342,  -3342],
+       [ -3085,  -3085,  -3085],
+       [ -2828,  -2828,  -2828],
+       [ -2571,  -2571,  -2571],
+       [ -2314,  -2314,  -2314],
+       [ -2057,  -2057,  -2057],
+       [ -1800,  -1800,  -1800],
+       [ -1543,  -1543,  -1543],
+       [ -1286,  -1286,  -1286],
+       [ -1029,  -1029,  -1029],
+       [  -772,   -772,   -772],
+       [  -515,   -515,   -515],
+       [  -258,   -258,   -258],
+       [    -1,     -1,     -1]]), &#39;CLUTName&#39;: &#39;Greyscale&#39;, &#39;CaptionOn&#39;: np.int64(0), &#39;CaptionSize&#39;: np.int64(14), &#39;ComplexMode&#39;: np.int64(4), &#39;ComplexRange&#39;: np.float64(1000.0), &#39;Contrast&#39;: np.float64(0.5), &#39;ContrastMode&#39;: np.int64(1), &#39;DiffractionMode&#39;: np.int64(0), &#39;DoAutoSurvey&#39;: np.int64(1), &#39;EstimatedMax&#39;: np.float64(49486.4296875), &#39;EstimatedMaxTrimPercentage&#39;: np.float64(0.0010000000474974513), &#39;EstimatedMin&#39;: np.float64(130833.984375), &#39;EstimatedMinTrimPercentage&#39;: np.float64(0.0010000000474974513), &#39;Gamma&#39;: np.float64(0.5), &#39;HiLimitContrastDeltaTriggerPercentage&#39;: np.float64(0.0), &#39;HighLimit&#39;: np.float64(126856.96875), &#39;IsIgnoreGirdBar&#39;: np.int64(0), &#39;IsInverted&#39;: np.int64(0), &#39;LowLimit&#39;: np.float64(54084.07421875), &#39;LowLimitContrastDeltaTriggerPercentage&#39;: np.float64(0.0), &#39;MinimumContrast&#39;: np.float64(0.0), &#39;RangeAdjust&#39;: np.float64(1.0), &#39;SparseSurvey_GridSize&#39;: np.int64(32), &#39;SparseSurvey_NumberPixels&#39;: np.int64(64), &#39;SparseSurvey_UseNumberPixels&#39;: np.int64(1), &#39;SurveyTechique&#39;: np.int64(1), &#39;DimensionLabels&#39;: {&#39;0&#39;: &#39;&#39;}, &#39;MainSliceId&#39;: {&#39;0&#39;: np.int64(0)}}, &#39;ObjectTags&#39;: {}}, &#39;2&#39;: {&#39;AnnotationType&#39;: np.int64(20), &#39;BackgroundColor&#39;: array([-1, -1, -1]), &#39;BackgroundMode&#39;: np.int64(2), &#39;CompoundID&#39;: np.int64(10), &#39;FillMode&#39;: np.int64(1), &#39;ForegroundColor&#39;: array([0, 0, 0]), &#39;HasBackground&#39;: np.int64(0), &#39;ImageDisplayType&#39;: np.int64(1), &#39;ImageSource&#39;: np.int64(2), &#39;IsMoveable&#39;: np.int64(1), &#39;IsResizable&#39;: np.int64(1), &#39;IsSelectable&#39;: np.int64(1), &#39;IsTransferrable&#39;: np.int64(1), &#39;IsTranslatable&#39;: np.int64(1), &#39;IsVisible&#39;: np.int64(1), &#39;Rectangle&#39;: array([  0.        ,   0.        ,  84.        , 128.47058105]), &#39;RestrictionStyle&#39;: np.int64(0), &#39;UniqueID&#39;: np.int64(4294967295), &#39;AnnotationGroupList&#39;: {}, &#39;ImageDisplayInfo&#39;: {&#39;BrightColor&#39;: array([-1, -1, -1]), &#39;Brightness&#39;: np.float64(0.5), &#39;CLUT&#39;: array([[     0,      0,      0],
+       [   257,    257,    257],
+       [   514,    514,    514],
+       [   771,    771,    771],
+       [  1028,   1028,   1028],
+       [  1285,   1285,   1285],
+       [  1542,   1542,   1542],
+       [  1799,   1799,   1799],
+       [  2056,   2056,   2056],
+       [  2313,   2313,   2313],
+       [  2570,   2570,   2570],
+       [  2827,   2827,   2827],
+       [  3084,   3084,   3084],
+       [  3341,   3341,   3341],
+       [  3598,   3598,   3598],
+       [  3855,   3855,   3855],
+       [  4112,   4112,   4112],
+       [  4369,   4369,   4369],
+       [  4626,   4626,   4626],
+       [  4883,   4883,   4883],
+       [  5140,   5140,   5140],
+       [  5397,   5397,   5397],
+       [  5654,   5654,   5654],
+       [  5911,   5911,   5911],
+       [  6168,   6168,   6168],
+       [  6425,   6425,   6425],
+       [  6682,   6682,   6682],
+       [  6939,   6939,   6939],
+       [  7196,   7196,   7196],
+       [  7453,   7453,   7453],
+       [  7710,   7710,   7710],
+       [  7967,   7967,   7967],
+       [  8224,   8224,   8224],
+       [  8481,   8481,   8481],
+       [  8738,   8738,   8738],
+       [  8995,   8995,   8995],
+       [  9252,   9252,   9252],
+       [  9509,   9509,   9509],
+       [  9766,   9766,   9766],
+       [ 10023,  10023,  10023],
+       [ 10280,  10280,  10280],
+       [ 10537,  10537,  10537],
+       [ 10794,  10794,  10794],
+       [ 11051,  11051,  11051],
+       [ 11308,  11308,  11308],
+       [ 11565,  11565,  11565],
+       [ 11822,  11822,  11822],
+       [ 12079,  12079,  12079],
+       [ 12336,  12336,  12336],
+       [ 12593,  12593,  12593],
+       [ 12850,  12850,  12850],
+       [ 13107,  13107,  13107],
+       [ 13364,  13364,  13364],
+       [ 13621,  13621,  13621],
+       [ 13878,  13878,  13878],
+       [ 14135,  14135,  14135],
+       [ 14392,  14392,  14392],
+       [ 14649,  14649,  14649],
+       [ 14906,  14906,  14906],
+       [ 15163,  15163,  15163],
+       [ 15420,  15420,  15420],
+       [ 15677,  15677,  15677],
+       [ 15934,  15934,  15934],
+       [ 16191,  16191,  16191],
+       [ 16448,  16448,  16448],
+       [ 16705,  16705,  16705],
+       [ 16962,  16962,  16962],
+       [ 17219,  17219,  17219],
+       [ 17476,  17476,  17476],
+       [ 17733,  17733,  17733],
+       [ 17990,  17990,  17990],
+       [ 18247,  18247,  18247],
+       [ 18504,  18504,  18504],
+       [ 18761,  18761,  18761],
+       [ 19018,  19018,  19018],
+       [ 19275,  19275,  19275],
+       [ 19532,  19532,  19532],
+       [ 19789,  19789,  19789],
+       [ 20046,  20046,  20046],
+       [ 20303,  20303,  20303],
+       [ 20560,  20560,  20560],
+       [ 20817,  20817,  20817],
+       [ 21074,  21074,  21074],
+       [ 21331,  21331,  21331],
+       [ 21588,  21588,  21588],
+       [ 21845,  21845,  21845],
+       [ 22102,  22102,  22102],
+       [ 22359,  22359,  22359],
+       [ 22616,  22616,  22616],
+       [ 22873,  22873,  22873],
+       [ 23130,  23130,  23130],
+       [ 23387,  23387,  23387],
+       [ 23644,  23644,  23644],
+       [ 23901,  23901,  23901],
+       [ 24158,  24158,  24158],
+       [ 24415,  24415,  24415],
+       [ 24672,  24672,  24672],
+       [ 24929,  24929,  24929],
+       [ 25186,  25186,  25186],
+       [ 25443,  25443,  25443],
+       [ 25700,  25700,  25700],
+       [ 25957,  25957,  25957],
+       [ 26214,  26214,  26214],
+       [ 26471,  26471,  26471],
+       [ 26728,  26728,  26728],
+       [ 26985,  26985,  26985],
+       [ 27242,  27242,  27242],
+       [ 27499,  27499,  27499],
+       [ 27756,  27756,  27756],
+       [ 28013,  28013,  28013],
+       [ 28270,  28270,  28270],
+       [ 28527,  28527,  28527],
+       [ 28784,  28784,  28784],
+       [ 29041,  29041,  29041],
+       [ 29298,  29298,  29298],
+       [ 29555,  29555,  29555],
+       [ 29812,  29812,  29812],
+       [ 30069,  30069,  30069],
+       [ 30326,  30326,  30326],
+       [ 30583,  30583,  30583],
+       [ 30840,  30840,  30840],
+       [ 31097,  31097,  31097],
+       [ 31354,  31354,  31354],
+       [ 31611,  31611,  31611],
+       [ 31868,  31868,  31868],
+       [ 32125,  32125,  32125],
+       [ 32382,  32382,  32382],
+       [ 32639,  32639,  32639],
+       [-32640, -32640, -32640],
+       [-32383, -32383, -32383],
+       [-32126, -32126, -32126],
+       [-31869, -31869, -31869],
+       [-31612, -31612, -31612],
+       [-31355, -31355, -31355],
+       [-31098, -31098, -31098],
+       [-30841, -30841, -30841],
+       [-30584, -30584, -30584],
+       [-30327, -30327, -30327],
+       [-30070, -30070, -30070],
+       [-29813, -29813, -29813],
+       [-29556, -29556, -29556],
+       [-29299, -29299, -29299],
+       [-29042, -29042, -29042],
+       [-28785, -28785, -28785],
+       [-28528, -28528, -28528],
+       [-28271, -28271, -28271],
+       [-28014, -28014, -28014],
+       [-27757, -27757, -27757],
+       [-27500, -27500, -27500],
+       [-27243, -27243, -27243],
+       [-26986, -26986, -26986],
+       [-26729, -26729, -26729],
+       [-26472, -26472, -26472],
+       [-26215, -26215, -26215],
+       [-25958, -25958, -25958],
+       [-25701, -25701, -25701],
+       [-25444, -25444, -25444],
+       [-25187, -25187, -25187],
+       [-24930, -24930, -24930],
+       [-24673, -24673, -24673],
+       [-24416, -24416, -24416],
+       [-24159, -24159, -24159],
+       [-23902, -23902, -23902],
+       [-23645, -23645, -23645],
+       [-23388, -23388, -23388],
+       [-23131, -23131, -23131],
+       [-22874, -22874, -22874],
+       [-22617, -22617, -22617],
+       [-22360, -22360, -22360],
+       [-22103, -22103, -22103],
+       [-21846, -21846, -21846],
+       [-21589, -21589, -21589],
+       [-21332, -21332, -21332],
+       [-21075, -21075, -21075],
+       [-20818, -20818, -20818],
+       [-20561, -20561, -20561],
+       [-20304, -20304, -20304],
+       [-20047, -20047, -20047],
+       [-19790, -19790, -19790],
+       [-19533, -19533, -19533],
+       [-19276, -19276, -19276],
+       [-19019, -19019, -19019],
+       [-18762, -18762, -18762],
+       [-18505, -18505, -18505],
+       [-18248, -18248, -18248],
+       [-17991, -17991, -17991],
+       [-17734, -17734, -17734],
+       [-17477, -17477, -17477],
+       [-17220, -17220, -17220],
+       [-16963, -16963, -16963],
+       [-16706, -16706, -16706],
+       [-16449, -16449, -16449],
+       [-16192, -16192, -16192],
+       [-15935, -15935, -15935],
+       [-15678, -15678, -15678],
+       [-15421, -15421, -15421],
+       [-15164, -15164, -15164],
+       [-14907, -14907, -14907],
+       [-14650, -14650, -14650],
+       [-14393, -14393, -14393],
+       [-14136, -14136, -14136],
+       [-13879, -13879, -13879],
+       [-13622, -13622, -13622],
+       [-13365, -13365, -13365],
+       [-13108, -13108, -13108],
+       [-12851, -12851, -12851],
+       [-12594, -12594, -12594],
+       [-12337, -12337, -12337],
+       [-12080, -12080, -12080],
+       [-11823, -11823, -11823],
+       [-11566, -11566, -11566],
+       [-11309, -11309, -11309],
+       [-11052, -11052, -11052],
+       [-10795, -10795, -10795],
+       [-10538, -10538, -10538],
+       [-10281, -10281, -10281],
+       [-10024, -10024, -10024],
+       [ -9767,  -9767,  -9767],
+       [ -9510,  -9510,  -9510],
+       [ -9253,  -9253,  -9253],
+       [ -8996,  -8996,  -8996],
+       [ -8739,  -8739,  -8739],
+       [ -8482,  -8482,  -8482],
+       [ -8225,  -8225,  -8225],
+       [ -7968,  -7968,  -7968],
+       [ -7711,  -7711,  -7711],
+       [ -7454,  -7454,  -7454],
+       [ -7197,  -7197,  -7197],
+       [ -6940,  -6940,  -6940],
+       [ -6683,  -6683,  -6683],
+       [ -6426,  -6426,  -6426],
+       [ -6169,  -6169,  -6169],
+       [ -5912,  -5912,  -5912],
+       [ -5655,  -5655,  -5655],
+       [ -5398,  -5398,  -5398],
+       [ -5141,  -5141,  -5141],
+       [ -4884,  -4884,  -4884],
+       [ -4627,  -4627,  -4627],
+       [ -4370,  -4370,  -4370],
+       [ -4113,  -4113,  -4113],
+       [ -3856,  -3856,  -3856],
+       [ -3599,  -3599,  -3599],
+       [ -3342,  -3342,  -3342],
+       [ -3085,  -3085,  -3085],
+       [ -2828,  -2828,  -2828],
+       [ -2571,  -2571,  -2571],
+       [ -2314,  -2314,  -2314],
+       [ -2057,  -2057,  -2057],
+       [ -1800,  -1800,  -1800],
+       [ -1543,  -1543,  -1543],
+       [ -1286,  -1286,  -1286],
+       [ -1029,  -1029,  -1029],
+       [  -772,   -772,   -772],
+       [  -515,   -515,   -515],
+       [  -258,   -258,   -258],
+       [    -1,     -1,     -1]]), &#39;CLUTName&#39;: &#39;Greyscale&#39;, &#39;CaptionOn&#39;: np.int64(0), &#39;CaptionSize&#39;: np.int64(14), &#39;ComplexMode&#39;: np.int64(4), &#39;ComplexRange&#39;: np.float64(1000.0), &#39;Contrast&#39;: np.float64(0.5), &#39;ContrastMode&#39;: np.int64(1), &#39;DiffractionMode&#39;: np.int64(0), &#39;DoAutoSurvey&#39;: np.int64(1), &#39;EstimatedMax&#39;: np.float64(2225574.25), &#39;EstimatedMaxTrimPercentage&#39;: np.float64(0.0010000000474974513), &#39;EstimatedMin&#39;: np.float64(2681707.0), &#39;EstimatedMinTrimPercentage&#39;: np.float64(0.0010000000474974513), &#39;Gamma&#39;: np.float64(0.5), &#39;HiLimitContrastDeltaTriggerPercentage&#39;: np.float64(0.0), &#39;HighLimit&#39;: np.float64(2681707.0), &#39;IsIgnoreGirdBar&#39;: np.int64(0), &#39;IsInverted&#39;: np.int64(0), &#39;LowLimit&#39;: np.float64(2225574.25), &#39;LowLimitContrastDeltaTriggerPercentage&#39;: np.float64(0.0), &#39;MinimumContrast&#39;: np.float64(0.0), &#39;RangeAdjust&#39;: np.float64(1.0), &#39;SparseSurvey_GridSize&#39;: np.int64(32), &#39;SparseSurvey_NumberPixels&#39;: np.int64(64), &#39;SparseSurvey_UseNumberPixels&#39;: np.int64(1), &#39;SurveyTechique&#39;: np.int64(1), &#39;DimensionLabels&#39;: {&#39;0&#39;: &#39;&#39;}, &#39;MainSliceId&#39;: {&#39;0&#39;: np.int64(0)}}, &#39;ObjectTags&#39;: {}}, &#39;3&#39;: {&#39;AnnotationType&#39;: np.int64(20), &#39;BackgroundColor&#39;: array([-1, -1, -1]), &#39;BackgroundMode&#39;: np.int64(2), &#39;CompoundID&#39;: np.int64(11), &#39;FillMode&#39;: np.int64(1), &#39;ForegroundColor&#39;: array([0, 0, 0]), &#39;HasBackground&#39;: np.int64(0), &#39;ImageDisplayType&#39;: np.int64(1), &#39;ImageSource&#39;: np.int64(3), &#39;IsMoveable&#39;: np.int64(1), &#39;IsResizable&#39;: np.int64(1), &#39;IsSelectable&#39;: np.int64(1), &#39;IsTransferrable&#39;: np.int64(1), &#39;IsTranslatable&#39;: np.int64(1), &#39;IsVisible&#39;: np.int64(1), &#39;Rectangle&#39;: array([  0.        ,   0.        ,  84.        , 128.47058105]), &#39;RestrictionStyle&#39;: np.int64(0), &#39;UniqueID&#39;: np.int64(4294967295), &#39;AnnotationGroupList&#39;: {}, &#39;ImageDisplayInfo&#39;: {&#39;BrightColor&#39;: array([-1, -1, -1]), &#39;Brightness&#39;: np.float64(0.5), &#39;CLUT&#39;: array([[     0,      0,      0],
+       [   257,    257,    257],
+       [   514,    514,    514],
+       [   771,    771,    771],
+       [  1028,   1028,   1028],
+       [  1285,   1285,   1285],
+       [  1542,   1542,   1542],
+       [  1799,   1799,   1799],
+       [  2056,   2056,   2056],
+       [  2313,   2313,   2313],
+       [  2570,   2570,   2570],
+       [  2827,   2827,   2827],
+       [  3084,   3084,   3084],
+       [  3341,   3341,   3341],
+       [  3598,   3598,   3598],
+       [  3855,   3855,   3855],
+       [  4112,   4112,   4112],
+       [  4369,   4369,   4369],
+       [  4626,   4626,   4626],
+       [  4883,   4883,   4883],
+       [  5140,   5140,   5140],
+       [  5397,   5397,   5397],
+       [  5654,   5654,   5654],
+       [  5911,   5911,   5911],
+       [  6168,   6168,   6168],
+       [  6425,   6425,   6425],
+       [  6682,   6682,   6682],
+       [  6939,   6939,   6939],
+       [  7196,   7196,   7196],
+       [  7453,   7453,   7453],
+       [  7710,   7710,   7710],
+       [  7967,   7967,   7967],
+       [  8224,   8224,   8224],
+       [  8481,   8481,   8481],
+       [  8738,   8738,   8738],
+       [  8995,   8995,   8995],
+       [  9252,   9252,   9252],
+       [  9509,   9509,   9509],
+       [  9766,   9766,   9766],
+       [ 10023,  10023,  10023],
+       [ 10280,  10280,  10280],
+       [ 10537,  10537,  10537],
+       [ 10794,  10794,  10794],
+       [ 11051,  11051,  11051],
+       [ 11308,  11308,  11308],
+       [ 11565,  11565,  11565],
+       [ 11822,  11822,  11822],
+       [ 12079,  12079,  12079],
+       [ 12336,  12336,  12336],
+       [ 12593,  12593,  12593],
+       [ 12850,  12850,  12850],
+       [ 13107,  13107,  13107],
+       [ 13364,  13364,  13364],
+       [ 13621,  13621,  13621],
+       [ 13878,  13878,  13878],
+       [ 14135,  14135,  14135],
+       [ 14392,  14392,  14392],
+       [ 14649,  14649,  14649],
+       [ 14906,  14906,  14906],
+       [ 15163,  15163,  15163],
+       [ 15420,  15420,  15420],
+       [ 15677,  15677,  15677],
+       [ 15934,  15934,  15934],
+       [ 16191,  16191,  16191],
+       [ 16448,  16448,  16448],
+       [ 16705,  16705,  16705],
+       [ 16962,  16962,  16962],
+       [ 17219,  17219,  17219],
+       [ 17476,  17476,  17476],
+       [ 17733,  17733,  17733],
+       [ 17990,  17990,  17990],
+       [ 18247,  18247,  18247],
+       [ 18504,  18504,  18504],
+       [ 18761,  18761,  18761],
+       [ 19018,  19018,  19018],
+       [ 19275,  19275,  19275],
+       [ 19532,  19532,  19532],
+       [ 19789,  19789,  19789],
+       [ 20046,  20046,  20046],
+       [ 20303,  20303,  20303],
+       [ 20560,  20560,  20560],
+       [ 20817,  20817,  20817],
+       [ 21074,  21074,  21074],
+       [ 21331,  21331,  21331],
+       [ 21588,  21588,  21588],
+       [ 21845,  21845,  21845],
+       [ 22102,  22102,  22102],
+       [ 22359,  22359,  22359],
+       [ 22616,  22616,  22616],
+       [ 22873,  22873,  22873],
+       [ 23130,  23130,  23130],
+       [ 23387,  23387,  23387],
+       [ 23644,  23644,  23644],
+       [ 23901,  23901,  23901],
+       [ 24158,  24158,  24158],
+       [ 24415,  24415,  24415],
+       [ 24672,  24672,  24672],
+       [ 24929,  24929,  24929],
+       [ 25186,  25186,  25186],
+       [ 25443,  25443,  25443],
+       [ 25700,  25700,  25700],
+       [ 25957,  25957,  25957],
+       [ 26214,  26214,  26214],
+       [ 26471,  26471,  26471],
+       [ 26728,  26728,  26728],
+       [ 26985,  26985,  26985],
+       [ 27242,  27242,  27242],
+       [ 27499,  27499,  27499],
+       [ 27756,  27756,  27756],
+       [ 28013,  28013,  28013],
+       [ 28270,  28270,  28270],
+       [ 28527,  28527,  28527],
+       [ 28784,  28784,  28784],
+       [ 29041,  29041,  29041],
+       [ 29298,  29298,  29298],
+       [ 29555,  29555,  29555],
+       [ 29812,  29812,  29812],
+       [ 30069,  30069,  30069],
+       [ 30326,  30326,  30326],
+       [ 30583,  30583,  30583],
+       [ 30840,  30840,  30840],
+       [ 31097,  31097,  31097],
+       [ 31354,  31354,  31354],
+       [ 31611,  31611,  31611],
+       [ 31868,  31868,  31868],
+       [ 32125,  32125,  32125],
+       [ 32382,  32382,  32382],
+       [ 32639,  32639,  32639],
+       [-32640, -32640, -32640],
+       [-32383, -32383, -32383],
+       [-32126, -32126, -32126],
+       [-31869, -31869, -31869],
+       [-31612, -31612, -31612],
+       [-31355, -31355, -31355],
+       [-31098, -31098, -31098],
+       [-30841, -30841, -30841],
+       [-30584, -30584, -30584],
+       [-30327, -30327, -30327],
+       [-30070, -30070, -30070],
+       [-29813, -29813, -29813],
+       [-29556, -29556, -29556],
+       [-29299, -29299, -29299],
+       [-29042, -29042, -29042],
+       [-28785, -28785, -28785],
+       [-28528, -28528, -28528],
+       [-28271, -28271, -28271],
+       [-28014, -28014, -28014],
+       [-27757, -27757, -27757],
+       [-27500, -27500, -27500],
+       [-27243, -27243, -27243],
+       [-26986, -26986, -26986],
+       [-26729, -26729, -26729],
+       [-26472, -26472, -26472],
+       [-26215, -26215, -26215],
+       [-25958, -25958, -25958],
+       [-25701, -25701, -25701],
+       [-25444, -25444, -25444],
+       [-25187, -25187, -25187],
+       [-24930, -24930, -24930],
+       [-24673, -24673, -24673],
+       [-24416, -24416, -24416],
+       [-24159, -24159, -24159],
+       [-23902, -23902, -23902],
+       [-23645, -23645, -23645],
+       [-23388, -23388, -23388],
+       [-23131, -23131, -23131],
+       [-22874, -22874, -22874],
+       [-22617, -22617, -22617],
+       [-22360, -22360, -22360],
+       [-22103, -22103, -22103],
+       [-21846, -21846, -21846],
+       [-21589, -21589, -21589],
+       [-21332, -21332, -21332],
+       [-21075, -21075, -21075],
+       [-20818, -20818, -20818],
+       [-20561, -20561, -20561],
+       [-20304, -20304, -20304],
+       [-20047, -20047, -20047],
+       [-19790, -19790, -19790],
+       [-19533, -19533, -19533],
+       [-19276, -19276, -19276],
+       [-19019, -19019, -19019],
+       [-18762, -18762, -18762],
+       [-18505, -18505, -18505],
+       [-18248, -18248, -18248],
+       [-17991, -17991, -17991],
+       [-17734, -17734, -17734],
+       [-17477, -17477, -17477],
+       [-17220, -17220, -17220],
+       [-16963, -16963, -16963],
+       [-16706, -16706, -16706],
+       [-16449, -16449, -16449],
+       [-16192, -16192, -16192],
+       [-15935, -15935, -15935],
+       [-15678, -15678, -15678],
+       [-15421, -15421, -15421],
+       [-15164, -15164, -15164],
+       [-14907, -14907, -14907],
+       [-14650, -14650, -14650],
+       [-14393, -14393, -14393],
+       [-14136, -14136, -14136],
+       [-13879, -13879, -13879],
+       [-13622, -13622, -13622],
+       [-13365, -13365, -13365],
+       [-13108, -13108, -13108],
+       [-12851, -12851, -12851],
+       [-12594, -12594, -12594],
+       [-12337, -12337, -12337],
+       [-12080, -12080, -12080],
+       [-11823, -11823, -11823],
+       [-11566, -11566, -11566],
+       [-11309, -11309, -11309],
+       [-11052, -11052, -11052],
+       [-10795, -10795, -10795],
+       [-10538, -10538, -10538],
+       [-10281, -10281, -10281],
+       [-10024, -10024, -10024],
+       [ -9767,  -9767,  -9767],
+       [ -9510,  -9510,  -9510],
+       [ -9253,  -9253,  -9253],
+       [ -8996,  -8996,  -8996],
+       [ -8739,  -8739,  -8739],
+       [ -8482,  -8482,  -8482],
+       [ -8225,  -8225,  -8225],
+       [ -7968,  -7968,  -7968],
+       [ -7711,  -7711,  -7711],
+       [ -7454,  -7454,  -7454],
+       [ -7197,  -7197,  -7197],
+       [ -6940,  -6940,  -6940],
+       [ -6683,  -6683,  -6683],
+       [ -6426,  -6426,  -6426],
+       [ -6169,  -6169,  -6169],
+       [ -5912,  -5912,  -5912],
+       [ -5655,  -5655,  -5655],
+       [ -5398,  -5398,  -5398],
+       [ -5141,  -5141,  -5141],
+       [ -4884,  -4884,  -4884],
+       [ -4627,  -4627,  -4627],
+       [ -4370,  -4370,  -4370],
+       [ -4113,  -4113,  -4113],
+       [ -3856,  -3856,  -3856],
+       [ -3599,  -3599,  -3599],
+       [ -3342,  -3342,  -3342],
+       [ -3085,  -3085,  -3085],
+       [ -2828,  -2828,  -2828],
+       [ -2571,  -2571,  -2571],
+       [ -2314,  -2314,  -2314],
+       [ -2057,  -2057,  -2057],
+       [ -1800,  -1800,  -1800],
+       [ -1543,  -1543,  -1543],
+       [ -1286,  -1286,  -1286],
+       [ -1029,  -1029,  -1029],
+       [  -772,   -772,   -772],
+       [  -515,   -515,   -515],
+       [  -258,   -258,   -258],
+       [    -1,     -1,     -1]]), &#39;CLUTName&#39;: &#39;Greyscale&#39;, &#39;CaptionOn&#39;: np.int64(0), &#39;CaptionSize&#39;: np.int64(14), &#39;ComplexMode&#39;: np.int64(4), &#39;ComplexRange&#39;: np.float64(1000.0), &#39;Contrast&#39;: np.float64(0.5), &#39;ContrastMode&#39;: np.int64(1), &#39;DiffractionMode&#39;: np.int64(0), &#39;DoAutoSurvey&#39;: np.int64(1), &#39;EstimatedMax&#39;: np.float64(24997666.0), &#39;EstimatedMaxTrimPercentage&#39;: np.float64(0.0010000000474974513), &#39;EstimatedMin&#39;: np.float64(102384720.0), &#39;EstimatedMinTrimPercentage&#39;: np.float64(0.0010000000474974513), &#39;Gamma&#39;: np.float64(0.5), &#39;HiLimitContrastDeltaTriggerPercentage&#39;: np.float64(0.0), &#39;HighLimit&#39;: np.float64(102384720.0), &#39;IsIgnoreGirdBar&#39;: np.int64(0), &#39;IsInverted&#39;: np.int64(0), &#39;LowLimit&#39;: np.float64(24997666.0), &#39;LowLimitContrastDeltaTriggerPercentage&#39;: np.float64(0.0), &#39;MinimumContrast&#39;: np.float64(0.0), &#39;RangeAdjust&#39;: np.float64(1.0), &#39;SparseSurvey_GridSize&#39;: np.int64(32), &#39;SparseSurvey_NumberPixels&#39;: np.int64(64), &#39;SparseSurvey_UseNumberPixels&#39;: np.int64(1), &#39;SurveyTechique&#39;: np.int64(1), &#39;DimensionLabels&#39;: {&#39;0&#39;: &#39;&#39;}, &#39;MainSliceId&#39;: {&#39;0&#39;: np.int64(0)}}, &#39;ObjectTags&#39;: {}}}
+FrameCreator {&#39;CompoundDocumentType&#39;: &#39;SI Compound Document&#39;, &#39;HandleLoadSave&#39;: np.int64(0), &#39;Legend&#39;: np.int64(1), &#39;Buttons&#39;: {&#39;0&#39;: {&#39;ID&#39;: np.int64(101), &#39;Name&#39;: &#39;Survey&#39;, &#39;Selected&#39;: np.int64(0), &#39;ToolTip&#39;: &#39;Show survey image&#39;}, &#39;1&#39;: {&#39;ID&#39;: np.int64(102), &#39;Name&#39;: &#39;Scan&#39;, &#39;Selected&#39;: np.int64(1), &#39;ToolTip&#39;: &#39;Show all simultaneously acquired scan signals&#39;}, &#39;2&#39;: {&#39;ID&#39;: np.int64(150), &#39;Name&#39;: &#39;EELS LL&#39;, &#39;Selected&#39;: np.int64(0), &#39;ToolTip&#39;: &#34;Show SI dataset &#39;EELS LL SI&#39;&#34;}, &#39;3&#39;: {&#39;ID&#39;: np.int64(151), &#39;Name&#39;: &#39;EELS HL&#39;, &#39;Selected&#39;: np.int64(0), &#39;ToolTip&#39;: &#34;Show SI dataset &#39;EELS HL SI&#39;&#34;}}, &#39;Rows&#39;: {&#39;0&#39;: {&#39;Height&#39;: np.int64(272), &#39;Columns&#39;: {&#39;0&#39;: {&#39;DisplayID&#39;: np.int64(9), &#39;Name&#39;: &#39;HAADF Image&#39;, &#39;Stretch&#39;: np.int64(0), &#39;Type&#39;: &#39;ImageWindow&#39;, &#39;Width&#39;: np.int64(416)}}}}}
+ImageData {&#39;Data&#39;: &#39;read&#39;, &#39;DataType&#39;: np.int64(11), &#39;PixelDepth&#39;: np.int64(4), &#39;Calibrations&#39;: {&#39;DisplayCalibratedUnits&#39;: np.int64(1), &#39;Brightness&#39;: {&#39;Origin&#39;: np.float64(0.0), &#39;Scale&#39;: np.float64(1.0), &#39;Units&#39;: &#39;&#39;}, &#39;Dimension&#39;: {&#39;0&#39;: {&#39;Origin&#39;: np.float64(0.0), &#39;Scale&#39;: np.float64(0.8239145278930664), &#39;Units&#39;: &#39;nm&#39;}, &#39;1&#39;: {&#39;Origin&#39;: np.float64(0.0), &#39;Scale&#39;: np.float64(0.8239145278930664), &#39;Units&#39;: &#39;nm&#39;}}}, &#39;Dimensions&#39;: {&#39;0&#39;: np.int64(512), &#39;1&#39;: np.int64(512)}}
+ImageSourceList {&#39;0&#39;: {&#39;ClassName&#39;: &#39;ImageSource:Simple&#39;, &#39;ImageRef&#39;: np.int64(1), &#39;Id&#39;: {&#39;0&#39;: np.int64(0)}}, &#39;1&#39;: {&#39;ClassName&#39;: &#39;ImageSource:Simple&#39;, &#39;ImageRef&#39;: np.int64(2), &#39;Id&#39;: {&#39;0&#39;: np.int64(0)}}, &#39;2&#39;: {&#39;ClassName&#39;: &#39;ImageSource:Summed&#39;, &#39;Do Sum&#39;: np.int64(1), &#39;ImageRef&#39;: np.int64(3), &#39;LayerEnd&#39;: np.int64(369), &#39;LayerStart&#39;: np.int64(267), &#39;Summed Dimension&#39;: np.int64(2), &#39;Id&#39;: {&#39;0&#39;: np.int64(0)}}, &#39;3&#39;: {&#39;ClassName&#39;: &#39;ImageSource:Summed&#39;, &#39;Do Sum&#39;: np.int64(1), &#39;ImageRef&#39;: np.int64(4), &#39;LayerEnd&#39;: np.int64(102), &#39;LayerStart&#39;: np.int64(0), &#39;Summed Dimension&#39;: np.int64(2), &#39;Id&#39;: {&#39;0&#39;: np.int64(0)}}}
+ImageTags {&#39;DataBar&#39;: {&#39;Acquisition Date&#39;: &#39;10/31/2024&#39;, &#39;Acquisition Time&#39;: &#39;11:03:44 AM&#39;, &#39;Acquisition Time (OS)&#39;: np.float64(1.3374860624930222e+17), &#39;Device Name&#39;: &#39;DigiScan&#39;, &#39;Exposure Number&#39;: np.int64(54730), &#39;Signal Name&#39;: &#39;HAADF&#39;}, &#39;DigiScan&#39;: {&#39;Bitshift&#39;: np.int64(0), &#39;Channel&#39;: np.int64(1), &#39;Flip&#39;: np.int64(0), &#39;Flyback&#39;: np.float64(800.79), &#39;Horizontal DS Offset&#39;: np.float64(0.0), &#39;Horizontal Image Center&#39;: np.float64(256.0), &#39;Horizontal Perpendicular Pixel Step&#39;: np.int64(0), &#39;Horizontal Pixel Step&#39;: np.int64(64), &#39;Horizontal Spacing&#39;: np.float64(64.0), &#39;Image Height&#39;: np.int64(512), &#39;Image Width&#39;: np.int64(512), &#39;Integrate Frames&#39;: np.int64(0), &#39;Integration Percentage&#39;: np.float64(80.0), &#39;Number Summing Frames&#39;: np.float64(5.0), &#39;Recorded&#39;: np.int64(1), &#39;Rotation&#39;: np.float64(0.0), &#39;Rotation Offset&#39;: np.float64(0.0), &#39;Sample Time&#39;: np.float64(63.41999816894531), &#39;SessionID&#39;: np.int64(1730216594), &#39;Signal Index&#39;: np.int64(1), &#39;Slot&#39;: np.int64(1), &#39;Sum Frames&#39;: np.int64(0), &#39;Synchronize Lines&#39;: np.int64(0), &#39;TimeStamp&#39;: &#39;Thu Oct 31 11:03:08 2024\u2028&#39;, &#39;Vertical DS Offset&#39;: np.float64(0.0), &#39;Vertical Image Center&#39;: np.float64(256.0), &#39;Vertical Perpendicular Pixel Step&#39;: np.int64(64), &#39;Vertical Pixel Step&#39;: np.int64(0), &#39;Vertical Spacing&#39;: np.float64(64.0), &#39;Zoom factor&#39;: np.float64(1.0), &#39;endLine&#39;: np.int64(512), &#39;startLine&#39;: np.int64(511), &#39;Signals&#39;: {&#39;0&#39;: {&#39;Acquired&#39;: np.int64(0), &#39;Datatype&#39;: np.int64(4), &#39;Selected&#39;: np.int64(0), &#39;Signal ID&#39;: np.int64(0)}, &#39;1&#39;: {&#39;Acquired&#39;: np.int64(1), &#39;Datatype&#39;: np.int64(4), &#39;Selected&#39;: np.int64(1), &#39;Signal ID&#39;: np.int64(1)}, &#39;2&#39;: {&#39;Acquired&#39;: np.int64(1), &#39;Datatype&#39;: np.int64(4), &#39;Selected&#39;: np.int64(1), &#39;Signal ID&#39;: np.int64(2)}, &#39;3&#39;: {&#39;Acquired&#39;: np.int64(0), &#39;Datatype&#39;: np.int64(4), &#39;Selected&#39;: np.int64(0), &#39;Signal ID&#39;: np.int64(3)}}}, &#39;GMS Version&#39;: {&#39;Created&#39;: &#39;3.53.4136.0&#39;, &#39;Saved&#39;: &#39;3.53.4136.0&#39;}, &#39;Meta Data&#39;: {&#39;Format&#39;: &#39;Image&#39;, &#39;Function&#39;: &#39;Survey (STEM SI)&#39;, &#39;Signal&#39;: &#39;DigiScan&#39;, &#39;Experiment keywords&#39;: {&#39;0&#39;: {&#39;Experiment ID&#39;: &#39;Spectrum Imaging_10/31/2024_11:04:58 AM&#39;, &#39;Label&#39;: &#39;Spectrum Imaging&#39;}, &#39;1&#39;: {&#39;Label&#39;: &#39;Survey&#39;}}}, &#39;Microscope Info&#39;: {&#39;Cs(mm)&#39;: np.float64(0.0), &#39;Emission Current (A)&#39;: np.float64(0.0), &#39;Field of View (m)&#39;: np.float64(0.42184424055232567), &#39;Formatted Indicated Mag&#39;: &#39;320kx&#39;, &#39;Formatted Voltage&#39;: &#39;200kV&#39;, &#39;Illumination Mode&#39;: &#39;STEM&#39;, &#39;Illumination Sub-mode&#39;: np.int64(0), &#39;Imaging Mode&#39;: &#39;DIFFRACTION&#39;, &#39;Indicated Magnification&#39;: np.float64(320000.0), &#39;Magnification Interpolated&#39;: np.int64(0), &#39;Name&#39;: &#39;FEI Tecnai Remote TCPIP&#39;, &#39;Operation Mode&#39;: &#39;SCANNING&#39;, &#39;Operation Mode Type&#39;: np.int64(7), &#39;Probe Current (nA)&#39;: np.float64(0.0), &#39;Probe Size (nm)&#39;: np.float64(0.0), &#39;STEM Camera Length&#39;: np.float64(73.0), &#39;Voltage&#39;: np.float64(200000.0), &#39;Stage Position&#39;: {&#39;Stage Alpha&#39;: np.float64(0.004700201976576195), &#39;Stage X&#39;: np.float64(-33.715199999999996), &#39;Stage Y&#39;: np.float64(59.3997), &#39;Stage Z&#39;: np.float64(-69.3775)}}, &#39;Session Info&#39;: {&#39;Microscope&#39;: &#39;&#39;, &#39;Operator&#39;: &#39;&#39;, &#39;Specimen&#39;: &#39;&#39;, &#39;Items&#39;: {&#39;0&#39;: {&#39;Data Type&#39;: np.int64(20), &#39;Label&#39;: &#39;Specimen&#39;, &#39;Precision&#39;: np.int64(0), &#39;Tag path&#39;: &#39;Session Info:Specimen&#39;, &#39;Units&#39;: &#39;&#39;, &#39;Value&#39;: &#39;&#39;}, &#39;1&#39;: {&#39;Data Type&#39;: np.int64(20), &#39;Label&#39;: &#39;Operator&#39;, &#39;Precision&#39;: np.int64(0), &#39;Tag path&#39;: &#39;Session Info:Operator&#39;, &#39;Units&#39;: &#39;&#39;, &#39;Value&#39;: &#39;&#39;}, &#39;2&#39;: {&#39;Data Type&#39;: np.int64(20), &#39;Label&#39;: &#39;Microscope&#39;, &#39;Precision&#39;: np.int64(0), &#39;Tag path&#39;: &#39;Session Info:Microscope&#39;, &#39;Units&#39;: &#39;&#39;, &#39;Value&#39;: &#39;&#39;}}}, &#39;Survey Image&#39;: {&#39;Unique Image ID&#39;: array([ 958094855,  900490403, 1732586101, 1916480912])}}
+MinVersionList {&#39;0&#39;: {&#39;RequiredVersion&#39;: np.int64(50659328)}}
+SentinelList {}
+TextDocumentObjectList {}
+Thumbnails {&#39;0&#39;: {&#39;ImageIndex&#39;: np.int64(0), &#39;SourceSize_Pixels&#39;: array([468, 648])}}
+UniqueID {&#39;0&#39;: np.int64(958094855), &#39;1&#39;: np.int64(900490403), &#39;2&#39;: np.int64(1732586101), &#39;3&#39;: np.int64(1916480912)}
+&lt;HDF5 dataset &#34;HAADF Image (SI Survey)&#34;: shape (512, 512), type &#34;&lt;u4&#34;&gt;
+</pre></div></div>
+</div>
+<p>Any python object will provide a help.</p>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[15]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">help</span><span class="p">(</span><span class="n">current_dataset</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+Help on Dataset in module sidpy.sid.dataset object:
+
+class Dataset(dask.array.core.Array)
+ |  Dataset(*args, **kwargs)
+ |
+ |  ..autoclass::Dataset
+ |
+ |  To instantiate from an existing array-like object,
+ |  use :func:`Dataset.from_array` - requires numpy array, list or tuple
+ |
+ |  This dask array is extended to have the following attributes:
+ |  -data_type: DataTypes (&#39;image&#39;, &#39;image_stack&#39;,  spectral_image&#39;, ...
+ |  -units: str
+ |  -quantity: str what kind of data (&#39;intensity&#39;, &#39;height&#39;, ..)
+ |  -title: title of the data set
+ |  -modality: character of data such as &#39;STM, &#39;AFM&#39;, &#39;TEM&#39;, &#39;SEM&#39;, &#39;DFT&#39;, &#39;simulation&#39;, ..)
+ |  -source: origin of data such as acquisition instrument (&#39;Nion US100&#39;, &#39;VASP&#39;, ..)
+ |  -_axes: dictionary of Dimensions one for each data dimension
+ |                  (the axes are dimension datasets with name, label, units,
+ |                  and &#39;dimension_type&#39; attributes).
+ |
+ |  -metadata: dictionary of additional metadata
+ |  -original_metadata: dictionary of original metadata of file,
+ |
+ |  -labels: returns labels of all dimensions.
+ |  -data_descriptor: returns a label for the colorbar in matplotlib and such
+ |
+ |  functions:
+ |  -from_array(data, title): constructs the dataset form an array like object (numpy array, dask array, ...)
+ |  -like_data(data,title): constructs the dataset form an array like object and copies attributes and
+ |  metadata from parent dataset
+ |  -copy()
+ |  -plot(): plots dataset dependent on data_type and dimension_types.
+ |  -get_extent(): extent to be used with imshow function of matplotlib
+ |  -set_dimension(axis, dimensions): set a Dimension to a specific axis
+ |  -rename_dimension(dimension, name): renames attribute of dimension
+ |  -view_metadata: pretty plot of metadata dictionary
+ |  -view_original_metadata: pretty plot of original_metadata dictionary
+ |
+ |  Method resolution order:
+ |      Dataset
+ |      dask.array.core.Array
+ |      dask.base.DaskMethodsMixin
+ |      builtins.object
+ |
+ |  Methods defined here:
+ |
+ |  __abs__(self)
+ |
+ |  __add__(self, other)
+ |
+ |  __and__(self, other)
+ |
+ |  __array_ufunc__(self, numpy_ufunc, method, *inputs, **kwargs)
+ |
+ |  __div__(self, other)
+ |
+ |  __eq__(self, other)
+ |      Return self==value.
+ |
+ |  __floordiv__(self, other)
+ |
+ |  __ge__(self, other)
+ |      Return self&gt;=value.
+ |
+ |  __getitem__(self, idx)
+ |
+ |  __gt__(self, other)
+ |      Return self&gt;value.
+ |
+ |  __init__(self, *args, **kwargs)
+ |      Initializes Dataset object which is essentially a Dask array
+ |      underneath
+ |
+ |      Attributes
+ |      ----------
+ |      self.quantity : str
+ |          Physical quantity. E.g. - current
+ |      self.units : str
+ |          Physical units. E.g. - amperes
+ |      self.data_type : enum
+ |          Type of data such as Image, Spectrum, Spectral Image etc.
+ |      self.title : str
+ |          Title for Dataset
+ |      self._structures : dict
+ |          dictionary of ase.Atoms objects to represent structures, can be given a name
+ |      self.view : Visualizer
+ |          Instance of class appropriate for visualizing this object
+ |      self.data_descriptor : str
+ |          Description of this dataset
+ |      self.modality : str
+ |          character of data such as &#39;STM&#39;, &#39;TEM&#39;, &#39;DFT&#39;
+ |      self.source : str
+ |          Source of this dataset. Such as instrument, analysis, etc.?
+ |      self.h5_dataset : h5py.Dataset
+ |          Reference to HDF5 Dataset object from which this Dataset was
+ |          created
+ |      self._axes : dict
+ |          Dictionary of Dimension objects per dimension of the Dataset
+ |      self.meta_data : dict
+ |          Metadata to store relevant additional information for the dataset.
+ |      self.original_metadata : dict
+ |          Metadata from the original source of the dataset. This dictionary
+ |          often contains the vendor-specific metadata or internal attributes
+ |          of the analysis algorithm
+ |
+ |  __invert__(self)
+ |
+ |  __le__(self, other)
+ |      Return self&lt;=value.
+ |
+ |  __lshift__(self, other)
+ |
+ |  __lt__(self, other)
+ |      Return self&lt;value.
+ |
+ |  __matmul__(self, other)
+ |
+ |  __mod__(self, other)
+ |
+ |  __mul__(self, other)
+ |
+ |  __ne__(self, other)
+ |      Return self!=value.
+ |
+ |  __neg__(self)
+ |
+ |  __or__(self, other)
+ |      Return self|value.
+ |
+ |  __pos__(self)
+ |
+ |  __pow__(self, other)
+ |
+ |  __radd__(self, other)
+ |
+ |  __rand__(self, other)
+ |
+ |  __rdiv__(self, other)
+ |
+ |  __repr__(self)
+ |      &gt;&gt;&gt; import dask.array as da
+ |      &gt;&gt;&gt; da.ones((10, 10), chunks=(5, 5), dtype=&#39;i4&#39;)
+ |      dask.array&lt;..., shape=(10, 10), dtype=int32, chunksize=(5, 5), chunktype=numpy.ndarray&gt;
+ |
+ |  __rfloordiv__(self, other)
+ |
+ |  __rlshift__(self, other)
+ |
+ |  __rmatmul__(self, other)
+ |
+ |  __rmod__(self, other)
+ |
+ |  __rmul__(self, other)
+ |
+ |  __ror__(self, other)
+ |      Return value|self.
+ |
+ |  __rpow__(self, other)
+ |
+ |  __rrshift__(self, other)
+ |
+ |  __rshift__(self, other)
+ |
+ |  __rsub__(self, other)
+ |
+ |  __rtruediv__(self, other)
+ |
+ |  __rxor__(self, other)
+ |
+ |  __setattr__(self, key, value)
+ |      Implement setattr(self, name, value).
+ |
+ |  __sub__(self, other)
+ |
+ |  __truediv__(self, other)
+ |
+ |  __xor__(self, other)
+ |
+ |  abs(self)
+ |
+ |  add_provenance(self, package, package_function, version=0, linked_data=None)
+ |      Add provenance information to the dataset
+ |
+ |      package: str
+ |          name of the package that generated the data
+ |      package_function: str
+ |          name of the function that generated the data
+ |      linked_data: dict or str
+ |          data that is linked to the dataset
+ |      version: any
+ |          version of the package that generated the data
+ |
+ |  add_structure(self, atoms, title=None)
+ |
+ |  adjust_axis(self, result, axis, title=&#39;&#39;, keepdims=False)
+ |
+ |  all(self, axis=None, keepdims=False, split_every=None, out=None)
+ |      Returns True if all elements evaluate to True.
+ |
+ |      Refer to :func:`dask.array.all` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.all : equivalent function
+ |
+ |  angle(self, deg=False)
+ |
+ |  any(self, axis=None, keepdims=False, split_every=None, out=None)
+ |      Returns True if any of the elements evaluate to True.
+ |
+ |      Refer to :func:`dask.array.any` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.any : equivalent function
+ |
+ |  argmax(self, axis=None, split_every=None, out=None)
+ |      Return indices of the maximum values along the given axis.
+ |
+ |      Refer to :func:`dask.array.argmax` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.argmax : equivalent function
+ |
+ |  argmin(self, axis=None, split_every=None, out=None)
+ |      Return indices of the minimum values along the given axis.
+ |
+ |      Refer to :func:`dask.array.argmin` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.argmin : equivalent function
+ |
+ |  astype(self, dtype, **kwargs)
+ |      Copy of the array, cast to a specified type.
+ |
+ |      Parameters
+ |      ----------
+ |      dtype : str or dtype
+ |          Typecode or data-type to which the array is cast.
+ |      casting : {&#39;no&#39;, &#39;equiv&#39;, &#39;safe&#39;, &#39;same_kind&#39;, &#39;unsafe&#39;}, optional
+ |          Controls what kind of data casting may occur. Defaults to &#39;unsafe&#39;
+ |          for backwards compatibility.
+ |
+ |          * &#39;no&#39; means the data types should not be cast at all.
+ |          * &#39;equiv&#39; means only byte-order changes are allowed.
+ |          * &#39;safe&#39; means only casts which can preserve values are allowed.
+ |          * &#39;same_kind&#39; means only safe casts or casts within a kind,
+ |              like float64 to float32, are allowed.
+ |          * &#39;unsafe&#39; means any data conversions may be done.
+ |      copy : bool, optional
+ |          By default, astype always returns a newly allocated array. If this
+ |          is set to False and the `dtype` requirement is satisfied, the input
+ |          array is returned instead of a copy.
+ |
+ |          .. note::
+ |
+ |              Dask does not respect the contiguous memory layout of the array,
+ |              and will ignore the ``order`` keyword argument.
+ |              The default order is &#39;C&#39; contiguous.
+ |
+ |  choose(self, choices)
+ |      Use an index array to construct a new array from a set of choices.
+ |
+ |      Refer to :func:`dask.array.choose` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.choose : equivalent function
+ |
+ |  clip(self, min=None, max=None)
+ |      Return an array whose values are limited to ``[min, max]``.
+ |      One of max or min must be given.
+ |
+ |      Refer to :func:`dask.array.clip` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.clip : equivalent function
+ |
+ |  compute_chunk_sizes(self)
+ |      Compute the chunk sizes for a Dask array. This is especially useful
+ |      when the chunk sizes are unknown (e.g., when indexing one Dask array
+ |      with another).
+ |
+ |      Notes
+ |      -----
+ |      This function modifies the Dask array in-place.
+ |
+ |      Examples
+ |      --------
+ |      &gt;&gt;&gt; import dask.array as da
+ |      &gt;&gt;&gt; import numpy as np
+ |      &gt;&gt;&gt; x = da.from_array([-2, -1, 0, 1, 2], chunks=2)
+ |      &gt;&gt;&gt; x.chunks
+ |      ((2, 2, 1),)
+ |      &gt;&gt;&gt; y = x[x &lt;= 0]
+ |      &gt;&gt;&gt; y.chunks
+ |      ((nan, nan, nan),)
+ |      &gt;&gt;&gt; y.compute_chunk_sizes()  # in-place computation
+ |      dask.array&lt;getitem, shape=(3,), dtype=int64, chunksize=(2,), chunktype=numpy.ndarray&gt;
+ |      &gt;&gt;&gt; y.chunks
+ |      ((2, 1, 0),)
+ |
+ |  conj(self)
+ |      Complex-conjugate all elements.
+ |
+ |      Refer to :func:`dask.array.conj` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.conj : equivalent function
+ |
+ |  copy(self)
+ |      Returns a deep copy of this dataset.
+ |
+ |      Returns
+ |      -------
+ |      sidpy dataset
+ |
+ |  cumprod(self, axis, dtype=None, out=None, method=&#39;sequential&#39;)
+ |      Return the cumulative product of the elements along the given axis.
+ |
+ |      Refer to :func:`dask.array.cumprod` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.cumprod : equivalent function
+ |
+ |  cumsum(self, axis, dtype=None, out=None, method=&#39;sequential&#39;)
+ |      Return the cumulative sum of the elements along the given axis.
+ |
+ |      Refer to :func:`dask.array.cumsum` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.cumsum : equivalent function
+ |
+ |  del_dimension(self, ind=None)
+ |      Deletes the dimension attached to axis &#39;ind&#39;.
+ |
+ |  dot(self, other)
+ |      Dot product of self and other.
+ |
+ |      Refer to :func:`dask.array.tensordot` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.dot : equivalent function
+ |
+ |  fft(self, dimension_type=None)
+ |      Gets the FFT of a sidpy.Dataset of any size
+ |
+ |      The data_type of the sidpy.Dataset determines the dimension_type over which the
+ |      fourier transform is performed over, if the dimension_type is not set explicitly.
+ |
+ |      The fourier transformed dataset is automatically shifted to center of dataset.
+ |
+ |      Parameters
+ |      ----------
+ |      dimension_type: None, str, or sidpy.DimensionType - optional
+ |          dimension_type over which fourier transform is performed, if None an educated guess will determine
+ |          that from dimensions of sidpy.Dataset
+ |
+ |      Returns
+ |      -------
+ |      fft_dset: 2D or 3D complex sidpy.Dataset (not tested for higher dimensions)
+ |          2 or 3-dimensional matrix arranged in the same way as input
+ |
+ |      Example
+ |      -------
+ |      &gt;&gt; fft_dataset = sidpy_dataset.fft()
+ |      &gt;&gt; fft_dataset.plot()
+ |
+ |  flatten(self)
+ |      Return a flattened array.
+ |
+ |      Refer to :func:`dask.array.ravel` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.ravel : equivalent function
+ |
+ |  flatten_complex(self)
+ |      This function returns a dataset with real and imaginary components that have been flattened
+ |      This is necessary for scenarios such as fitting of complex functions
+ |      Must be a 2D or 1D dataset to begin with
+ |      Output:
+ |      - ouput_arr: sidpy.Dataset object
+ |
+ |  fold(self, dim_order=None, method=None)
+ |      This method collapses the dimensions of the sidpy dataset
+ |
+ |  get_dimension_by_number(self, dims_in)
+ |
+ |  get_dimension_slope(self, dim)
+ |
+ |  get_dimensions_by_type(self, dims_in, return_axis=False)
+ |      get dimension by dimension_type name
+ |
+ |      Parameter
+ |      ---------
+ |      dims_in: dimension_type/str or list of dimension_types/string
+ |
+ |      Returns
+ |      -------
+ |      dims_out: list of [index]
+ |          the kind of dimensions specified in input in numerical order of the dataset, not the input!
+ |
+ |  get_dimensions_types(self)
+ |
+ |  get_extent(self, dimensions)
+ |      get image extents as needed i.e. in matplotlib&#39;s imshow function.
+ |      This function works for equi- or non-equi spaced axes and is suitable
+ |      for subpixel accuracy of positions
+ |
+ |      Parameters
+ |      ----------
+ |      dimensions: list of dimensions
+ |
+ |      Returns
+ |      -------
+ |      list of floats
+ |
+ |  get_image_dims(self, return_axis=False)
+ |      Get all spatial dimensions
+ |
+ |  get_spectral_dims(self, return_axis=False)
+ |      Get all spectral dimensions
+ |
+ |  hdf_close(self)
+ |
+ |  like_data(
+ |      self,
+ |      data,
+ |      title=None,
+ |      chunks=&#39;auto&#39;,
+ |      lock=False,
+ |      coordinates=None,
+ |      variance=None,
+ |      **kwargs
+ |  )
+ |      Returns sidpy.Dataset of new values but with metadata of this dataset
+ |      - if dimension of new dataset is different from this dataset and the scale is linear,
+ |          then this scale will be applied to the new dataset (naming and units will stay the same),
+ |          otherwise the dimension will be generic.
+ |      -Additional functionality to override numeric functions
+ |      Parameters
+ |      ----------
+ |      data: array like
+ |          values of new sidpy dataset
+ |      title: optional string
+ |          title of new sidpy dataset
+ |      chunks: optional list of integers
+ |          size of chunks for dask array
+ |      lock: optional boolean
+ |          for dask array
+ |      coordinates: array like
+ |          coordinates for point cloud
+ |      variance: numpy array, optional
+ |          variance of dataset
+ |
+ |      Returns
+ |      -------
+ |      sidpy dataset
+ |
+ |  max(self, axis=None, keepdims=False, split_every=None, out=None)
+ |      Return the maximum along a given axis.
+ |
+ |      Refer to :func:`dask.array.max` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.max : equivalent function
+ |
+ |  mean(self, axis=None, dtype=None, keepdims=False, split_every=None, out=None)
+ |      Returns the average of the array elements along given axis.
+ |
+ |      Refer to :func:`dask.array.mean` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.mean : equivalent function
+ |
+ |  min(self, axis=None, keepdims=False, split_every=None, out=None)
+ |      Return the minimum along a given axis.
+ |
+ |      Refer to :func:`dask.array.min` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.min : equivalent function
+ |
+ |  moment(
+ |      self,
+ |      order,
+ |      axis=None,
+ |      dtype=None,
+ |      keepdims=False,
+ |      ddof=0,
+ |      split_every=None,
+ |      out=None
+ |  )
+ |      Calculate the nth centralized moment.
+ |
+ |      Refer to :func:`dask.array.moment` for the full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.moment : equivalent function
+ |
+ |  persist(self, **kwargs)
+ |      Persist this dask collection into memory
+ |
+ |      This turns a lazy Dask collection into a Dask collection with the same
+ |      metadata, but now with the results fully computed or actively computing
+ |      in the background.
+ |
+ |      The action of function differs significantly depending on the active
+ |      task scheduler.  If the task scheduler supports asynchronous computing,
+ |      such as is the case of the dask.distributed scheduler, then persist
+ |      will return *immediately* and the return value&#39;s task graph will
+ |      contain Dask Future objects.  However if the task scheduler only
+ |      supports blocking computation then the call to persist will *block*
+ |      and the return value&#39;s task graph will contain concrete Python results.
+ |
+ |      This function is particularly useful when using distributed systems,
+ |      because the results will be kept in distributed memory, rather than
+ |      returned to the local process as with compute.
+ |
+ |      Parameters
+ |      ----------
+ |      scheduler : string, optional
+ |          Which scheduler to use like &#34;threads&#34;, &#34;synchronous&#34; or &#34;processes&#34;.
+ |          If not provided, the default is to check the global settings first,
+ |          and then fall back to the collection defaults.
+ |      optimize_graph : bool, optional
+ |          If True [default], the graph is optimized before computation.
+ |          Otherwise the graph is run as is. This can be useful for debugging.
+ |      **kwargs
+ |          Extra keywords to forward to the scheduler function.
+ |
+ |      Returns
+ |      -------
+ |      New dask collections backed by in-memory data
+ |
+ |      See Also
+ |      --------
+ |      dask.persist
+ |
+ |  plot(self, verbose=False, figure=None, dict_data=None, **kwargs)
+ |      Plots the dataset according to the
+ |       - shape of the sidpy Dataset,
+ |       - data_type of the sidpy Dataset and
+ |       - dimension_type of dimensions of sidpy Dataset
+ |          the dimension_type &#39;spatial&#39; or &#39;spectral&#39; determines how a dataset is plotted.
+ |
+ |      Recognized data_types are:
+ |      1D: any keyword, but &#39;spectrum&#39; or &#39;line_plot&#39; are encouraged
+ |      2D: &#39;image&#39; or one of [&#39;spectrum_family&#39;, &#39;line_family&#39;, &#39;line_plot_family&#39;, &#39;spectra&#39;]
+ |      3D: &#39;image&#39;, &#39;image_map&#39;, &#39;image_stack&#39;, &#39;spectrum_image&#39;
+ |      4D: not implemented yet, but will be similar to spectrum_image.
+ |
+ |      Parameters
+ |      ----------
+ |      verbose: boolean
+ |      kwargs: dictionary for additional plotting parameters
+ |          additional keywords (besides the matplotlib ones) for plotting are:
+ |          - scale_bar: for images to replace axis with a scale bar inside the image
+ |      figure: matplotlib figure object
+ |          define figure to which this datset will be plotted
+ |      dict_data: dict
+ |          the dictionary with the spectra and images. If not None, the Dictionary visualizer is initiated
+ |      Returns
+ |      -------
+ |      self.view.fig: matplotlib figure reference
+ |
+ |  prod(self, axis=None, dtype=None, keepdims=False, split_every=None, out=None)
+ |      Return the product of the array elements over the given axis
+ |
+ |      Refer to :func:`dask.array.prod` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.prod : equivalent function
+ |
+ |  ravel(self)
+ |      Return a flattened array.
+ |
+ |      Refer to :func:`dask.array.ravel` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.ravel : equivalent function
+ |
+ |  rechunk(
+ |      self,
+ |      chunks=&#39;auto&#39;,
+ |      threshold=None,
+ |      block_size_limit=None,
+ |      balance=False
+ |  )
+ |      Convert blocks in dask array x for new chunks.
+ |
+ |      Refer to :func:`dask.array.rechunk` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.rechunk : equivalent function
+ |
+ |  reduce_dims(original_method)
+ |      # This is wrapper method for the methods that reduce dimensions
+ |
+ |  rename_dimension(self, ind, name)
+ |      Renames Dimension at the specified index
+ |
+ |      Parameters
+ |      ----------
+ |      ind : int
+ |          Index of the dimension
+ |      name : str
+ |          New name for Dimension
+ |
+ |  repeat(self, repeats, axis=None)
+ |      Repeat elements of an array.
+ |
+ |      Refer to :func:`dask.array.repeat` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.repeat : equivalent function
+ |
+ |  reshape(self, shape, merge_chunks=True, limit=None)
+ |      Reshape array to new shape
+ |
+ |      Refer to :func:`dask.array.reshape` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.reshape : equivalent function
+ |
+ |  round(self, decimals=0)
+ |      Return array with each element rounded to the given number of decimals.
+ |
+ |      Refer to :func:`dask.array.round` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.round : equivalent function
+ |
+ |  set_dimension(self, ind, dimension)
+ |      sets the dimension for the dataset including new name and updating the axes dictionary
+ |
+ |      Parameters
+ |      ----------
+ |      ind: int
+ |          Index of dimension
+ |      dimension: sidpy.Dimension
+ |          Dimension object describing this dimension of the Dataset
+ |
+ |      Returns
+ |      -------
+ |
+ |  set_thumbnail(self, figure=None, thumbnail_size=128)
+ |      Creates a thumbnail which is stored in thumbnail attribute of sidpy Dataset
+ |      Thumbnail data is saved to Thumbnail group of associated h5_file if it exists
+ |
+ |      Parameters
+ |      ----------
+ |      figure : matplotlib figure object
+ |          optional figure directive for output
+ |      thumbnail_size: int
+ |          size of icon in pixels (length of square)
+ |
+ |      Returns
+ |      -------
+ |      thumbnail: numpy.ndarray
+ |
+ |  squeeze(self, axis=None)
+ |      Remove axes of length one from array.
+ |
+ |      Refer to :func:`dask.array.squeeze` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.squeeze : equivalent function
+ |
+ |  std(
+ |      self,
+ |      axis=None,
+ |      dtype=None,
+ |      keepdims=False,
+ |      ddof=0,
+ |      split_every=None,
+ |      out=None
+ |  )
+ |      Returns the standard deviation of the array elements along given axis.
+ |
+ |      Refer to :func:`dask.array.std` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.std : equivalent function
+ |
+ |  sum(self, axis=None, dtype=None, keepdims=False, split_every=None, out=None)
+ |      Return the sum of the array elements over the given axis.
+ |
+ |      Refer to :func:`dask.array.sum` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.sum : equivalent function
+ |
+ |  swapaxes(self, axis1, axis2)
+ |      Return a view of the array with ``axis1`` and ``axis2`` interchanged.
+ |
+ |      Refer to :func:`dask.array.swapaxes` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.swapaxes : equivalent function
+ |
+ |  trace(self, offset=0, axis1=0, axis2=1, dtype=None)
+ |      Return the sum along diagonals of the array.
+ |
+ |      Refer to :func:`dask.array.trace` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.trace : equivalent function
+ |
+ |  transpose(self, *axes)
+ |      Reverse or permute the axes of an array. Return the modified array.
+ |
+ |      Refer to :func:`dask.array.transpose` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.transpose : equivalent function
+ |
+ |  unfold(self)
+ |
+ |  var(
+ |      self,
+ |      axis=None,
+ |      dtype=None,
+ |      keepdims=False,
+ |      ddof=0,
+ |      split_every=None,
+ |      out=None
+ |  )
+ |      Returns the variance of the array elements, along given axis.
+ |
+ |      Refer to :func:`dask.array.var` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.var : equivalent function
+ |
+ |  view_metadata(self)
+ |      Prints the metadata to stdout
+ |
+ |      Returns
+ |      -------
+ |      None
+ |
+ |  view_original_metadata(self)
+ |      Prints the original_metadata dictionary to stdout
+ |
+ |      Returns
+ |      -------
+ |      None
+ |
+ |  ----------------------------------------------------------------------
+ |  Class methods defined here:
+ |
+ |  from_array(
+ |      x,
+ |      title=&#39;generic&#39;,
+ |      chunks=&#39;auto&#39;,
+ |      lock=False,
+ |      datatype=&#39;UNKNOWN&#39;,
+ |      units=&#39;generic&#39;,
+ |      quantity=&#39;generic&#39;,
+ |      modality=&#39;generic&#39;,
+ |      source=&#39;generic&#39;,
+ |      coordinates=None,
+ |      variance=None,
+ |      **kwargs
+ |  )
+ |      Initializes a sidpy dataset from an array-like object (i.e. numpy array)
+ |      All meta-data will be set to be generically.
+ |
+ |      Parameters
+ |      ----------
+ |      x: array-like object
+ |          the values which will populate this dataset
+ |      chunks: optional integer or list of integers
+ |          the shape of the chunks to be loaded
+ |      title: optional string
+ |          the title of this dataset
+ |      lock: boolean
+ |      datatype: str or sidpy.DataType
+ |          data type of set: i.e.: &#39;image&#39;, &#39;spectrum&#39;, ...
+ |      units: str
+ |          units of dataset i.e. counts, A
+ |      quantity: str
+ |          quantity of dataset like intensity
+ |      modality: str
+ |          modality of dataset like
+ |      source: str
+ |          source of dataset like what kind of microscope or function
+ |      coordinates: numpy array, optional
+ |          coordinates for point cloud
+ |      point_cloud: dict or None
+ |          dict with coordinates and base_image for point_cloud data_type
+ |      variance: array-like object
+ |           the variance values of the x array
+ |      Returns
+ |      -------
+ |      sidpy dataset
+ |
+ |  ----------------------------------------------------------------------
+ |  Readonly properties defined here:
+ |
+ |  T
+ |
+ |  data_descriptor
+ |
+ |  imag
+ |
+ |  labels
+ |
+ |  real
+ |
+ |  structures
+ |
+ |  ----------------------------------------------------------------------
+ |  Data descriptors defined here:
+ |
+ |  data_type
+ |
+ |  h5_dataset
+ |
+ |  metadata
+ |
+ |  modality
+ |
+ |  original_metadata
+ |
+ |  quantity
+ |
+ |  source
+ |
+ |  title
+ |
+ |  units
+ |
+ |  variance
+ |
+ |  ----------------------------------------------------------------------
+ |  Data and other attributes defined here:
+ |
+ |  __hash__ = None
+ |
+ |  ----------------------------------------------------------------------
+ |  Methods inherited from dask.array.core.Array:
+ |
+ |  __array__(self, dtype=None, copy=None, **kwargs)
+ |
+ |  __array_function__(self, func, types, args, kwargs)
+ |
+ |  __bool__(self)
+ |
+ |  __complex__(self)
+ |
+ |  __dask_graph__(self) -&gt; Graph
+ |
+ |  __dask_keys__(self) -&gt; NestedKeys
+ |
+ |  __dask_layers__(self) -&gt; Sequence[str]
+ |
+ |  __dask_optimize__ = optimize(dsk, keys, **kwargs) from dask.array.optimization
+ |      Optimize dask for array computation
+ |
+ |      1.  Cull tasks not necessary to evaluate keys
+ |      2.  Perform linear fusion
+ |
+ |  __dask_postcompute__(self)
+ |
+ |  __dask_postpersist__(self)
+ |
+ |  __dask_tokenize__(self)
+ |
+ |  __deepcopy__(self, memo)
+ |
+ |  __divmod__(self, other)
+ |
+ |  __float__(self)
+ |
+ |  __index__(self)
+ |
+ |  __int__(self)
+ |
+ |  __iter__(self)
+ |
+ |  __len__(self)
+ |
+ |  __long__ = __int__(self)
+ |
+ |  __nonzero__ = __bool__(self)
+ |
+ |  __rdivmod__(self, other)
+ |
+ |  __reduce__(self)
+ |      Helper for pickle.
+ |
+ |  __setitem__(self, key, value)
+ |
+ |  argtopk(self, k, axis=-1, split_every=None)
+ |      The indices of the top k elements of an array.
+ |
+ |      Refer to :func:`dask.array.argtopk` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.argtopk : equivalent function
+ |
+ |  map_blocks(
+ |      func,
+ |      *args,
+ |      name=None,
+ |      token=None,
+ |      dtype=None,
+ |      chunks=None,
+ |      drop_axis=None,
+ |      new_axis=None,
+ |      enforce_ndim=False,
+ |      meta=None,
+ |      **kwargs
+ |  ) from dask.array.core
+ |      Map a function across all blocks of a dask array.
+ |
+ |      Note that ``map_blocks`` will attempt to automatically determine the output
+ |      array type by calling ``func`` on 0-d versions of the inputs. Please refer to
+ |      the ``meta`` keyword argument below if you expect that the function will not
+ |      succeed when operating on 0-d arrays.
+ |
+ |      Parameters
+ |      ----------
+ |      func : callable
+ |          Function to apply to every block in the array.
+ |          If ``func`` accepts ``block_info=`` or ``block_id=``
+ |          as keyword arguments, these will be passed dictionaries
+ |          containing information about input and output chunks/arrays
+ |          during computation. See examples for details.
+ |      args : dask arrays or other objects
+ |      dtype : np.dtype, optional
+ |          The ``dtype`` of the output array. It is recommended to provide this.
+ |          If not provided, will be inferred by applying the function to a small
+ |          set of fake data.
+ |      chunks : tuple, optional
+ |          Chunk shape of resulting blocks if the function does not preserve
+ |          shape. If not provided, the resulting array is assumed to have the same
+ |          block structure as the first input array.
+ |      drop_axis : number or iterable, optional
+ |          Dimensions lost by the function.
+ |      new_axis : number or iterable, optional
+ |          New dimensions created by the function. Note that these are applied
+ |          after ``drop_axis`` (if present). The size of each chunk along this
+ |          dimension will be set to 1. Please specify ``chunks`` if the individual
+ |          chunks have a different size.
+ |      enforce_ndim : bool, default False
+ |          Whether to enforce at runtime that the dimensionality of the array
+ |          produced by ``func`` actually matches that of the array returned by
+ |          ``map_blocks``.
+ |          If True, this will raise an error when there is a mismatch.
+ |      token : string, optional
+ |          The key prefix to use for the output array. If not provided, will be
+ |          determined from the function name.
+ |      name : string, optional
+ |          The key name to use for the output array. Note that this fully
+ |          specifies the output key name, and must be unique. If not provided,
+ |          will be determined by a hash of the arguments.
+ |      meta : array-like, optional
+ |          The ``meta`` of the output array, when specified is expected to be an
+ |          array of the same type and dtype of that returned when calling ``.compute()``
+ |          on the array returned by this function. When not provided, ``meta`` will be
+ |          inferred by applying the function to a small set of fake data, usually a
+ |          0-d array. It&#39;s important to ensure that ``func`` can successfully complete
+ |          computation without raising exceptions when 0-d is passed to it, providing
+ |          ``meta`` will be required otherwise. If the output type is known beforehand
+ |          (e.g., ``np.ndarray``, ``cupy.ndarray``), an empty array of such type dtype
+ |          can be passed, for example: ``meta=np.array((), dtype=np.int32)``.
+ |      **kwargs :
+ |          Other keyword arguments to pass to function. Values must be constants
+ |          (not dask.arrays)
+ |
+ |      See Also
+ |      --------
+ |      dask.array.map_overlap : Generalized operation with overlap between neighbors.
+ |      dask.array.blockwise : Generalized operation with control over block alignment.
+ |
+ |      Examples
+ |      --------
+ |      &gt;&gt;&gt; import dask.array as da
+ |      &gt;&gt;&gt; x = da.arange(6, chunks=3)
+ |
+ |      &gt;&gt;&gt; x.map_blocks(lambda x: x * 2).compute()
+ |      array([ 0,  2,  4,  6,  8, 10])
+ |
+ |      The ``da.map_blocks`` function can also accept multiple arrays.
+ |
+ |      &gt;&gt;&gt; d = da.arange(5, chunks=2)
+ |      &gt;&gt;&gt; e = da.arange(5, chunks=2)
+ |
+ |      &gt;&gt;&gt; f = da.map_blocks(lambda a, b: a + b**2, d, e)
+ |      &gt;&gt;&gt; f.compute()
+ |      array([ 0,  2,  6, 12, 20])
+ |
+ |      If the function changes shape of the blocks then you must provide chunks
+ |      explicitly.
+ |
+ |      &gt;&gt;&gt; y = x.map_blocks(lambda x: x[::2], chunks=((2, 2),))
+ |
+ |      You have a bit of freedom in specifying chunks.  If all of the output chunk
+ |      sizes are the same, you can provide just that chunk size as a single tuple.
+ |
+ |      &gt;&gt;&gt; a = da.arange(18, chunks=(6,))
+ |      &gt;&gt;&gt; b = a.map_blocks(lambda x: x[:3], chunks=(3,))
+ |
+ |      If the function changes the dimension of the blocks you must specify the
+ |      created or destroyed dimensions.
+ |
+ |      &gt;&gt;&gt; b = a.map_blocks(lambda x: x[None, :, None], chunks=(1, 6, 1),
+ |      ...                  new_axis=[0, 2])
+ |
+ |      If ``chunks`` is specified but ``new_axis`` is not, then it is inferred to
+ |      add the necessary number of axes on the left.
+ |
+ |      Note that ``map_blocks()`` will concatenate chunks along axes specified by
+ |      the keyword parameter ``drop_axis`` prior to applying the function.
+ |      This is illustrated in the figure below:
+ |
+ |      .. image:: /images/map_blocks_drop_axis.png
+ |
+ |      Due to memory-size-constraints, it is often not advisable to use ``drop_axis``
+ |      on an axis that is chunked.  In that case, it is better not to use
+ |      ``map_blocks`` but rather
+ |      ``dask.array.reduction(..., axis=dropped_axes, concatenate=False)`` which
+ |      maintains a leaner memory footprint while it drops any axis.
+ |
+ |      Map_blocks aligns blocks by block positions without regard to shape. In the
+ |      following example we have two arrays with the same number of blocks but
+ |      with different shape and chunk sizes.
+ |
+ |      &gt;&gt;&gt; x = da.arange(1000, chunks=(100,))
+ |      &gt;&gt;&gt; y = da.arange(100, chunks=(10,))
+ |
+ |      The relevant attribute to match is numblocks.
+ |
+ |      &gt;&gt;&gt; x.numblocks
+ |      (10,)
+ |      &gt;&gt;&gt; y.numblocks
+ |      (10,)
+ |
+ |      If these match (up to broadcasting rules) then we can map arbitrary
+ |      functions across blocks
+ |
+ |      &gt;&gt;&gt; def func(a, b):
+ |      ...     return np.array([a.max(), b.max()])
+ |
+ |      &gt;&gt;&gt; da.map_blocks(func, x, y, chunks=(2,), dtype=&#39;i8&#39;)
+ |      dask.array&lt;func, shape=(20,), dtype=int64, chunksize=(2,), chunktype=numpy.ndarray&gt;
+ |
+ |      &gt;&gt;&gt; _.compute()
+ |      array([ 99,   9, 199,  19, 299,  29, 399,  39, 499,  49, 599,  59, 699,
+ |              69, 799,  79, 899,  89, 999,  99])
+ |
+ |      Your block function can get information about where it is in the array by
+ |      accepting a special ``block_info`` or ``block_id`` keyword argument.
+ |      During computation, they will contain information about each of the input
+ |      and output chunks (and dask arrays) relevant to each call of ``func``.
+ |
+ |      &gt;&gt;&gt; def func(block_info=None):
+ |      ...     pass
+ |
+ |      This will receive the following information:
+ |
+ |      &gt;&gt;&gt; block_info  # doctest: +SKIP
+ |      {0: {&#39;shape&#39;: (1000,),
+ |           &#39;num-chunks&#39;: (10,),
+ |           &#39;chunk-location&#39;: (4,),
+ |           &#39;array-location&#39;: [(400, 500)]},
+ |       None: {&#39;shape&#39;: (1000,),
+ |              &#39;num-chunks&#39;: (10,),
+ |              &#39;chunk-location&#39;: (4,),
+ |              &#39;array-location&#39;: [(400, 500)],
+ |              &#39;chunk-shape&#39;: (100,),
+ |              &#39;dtype&#39;: dtype(&#39;float64&#39;)}}
+ |
+ |      The keys to the ``block_info`` dictionary indicate which is the input and
+ |      output Dask array:
+ |
+ |      - **Input Dask array(s):** ``block_info[0]`` refers to the first input Dask array.
+ |        The dictionary key is ``0`` because that is the argument index corresponding
+ |        to the first input Dask array.
+ |        In cases where multiple Dask arrays have been passed as input to the function,
+ |        you can access them with the number corresponding to the input argument,
+ |        eg: ``block_info[1]``, ``block_info[2]``, etc.
+ |        (Note that if you pass multiple Dask arrays as input to map_blocks,
+ |        the arrays must match each other by having matching numbers of chunks,
+ |        along corresponding dimensions up to broadcasting rules.)
+ |      - **Output Dask array:** ``block_info[None]`` refers to the output Dask array,
+ |        and contains information about the output chunks.
+ |        The output chunk shape and dtype may may be different than the input chunks.
+ |
+ |      For each dask array, ``block_info`` describes:
+ |
+ |      - ``shape``: the shape of the full Dask array,
+ |      - ``num-chunks``: the number of chunks of the full array in each dimension,
+ |      - ``chunk-location``: the chunk location (for example the fourth chunk over
+ |        in the first dimension), and
+ |      - ``array-location``: the array location within the full Dask array
+ |        (for example the slice corresponding to ``40:50``).
+ |
+ |      In addition to these, there are two extra parameters described by
+ |      ``block_info`` for the output array (in ``block_info[None]``):
+ |
+ |      - ``chunk-shape``: the output chunk shape, and
+ |      - ``dtype``: the output dtype.
+ |
+ |      These features can be combined to synthesize an array from scratch, for
+ |      example:
+ |
+ |      &gt;&gt;&gt; def func(block_info=None):
+ |      ...     loc = block_info[None][&#39;array-location&#39;][0]
+ |      ...     return np.arange(loc[0], loc[1])
+ |
+ |      &gt;&gt;&gt; da.map_blocks(func, chunks=((4, 4),), dtype=np.float64)
+ |      dask.array&lt;func, shape=(8,), dtype=float64, chunksize=(4,), chunktype=numpy.ndarray&gt;
+ |
+ |      &gt;&gt;&gt; _.compute()
+ |      array([0, 1, 2, 3, 4, 5, 6, 7])
+ |
+ |      ``block_id`` is similar to ``block_info`` but contains only the ``chunk_location``:
+ |
+ |      &gt;&gt;&gt; def func(block_id=None):
+ |      ...     pass
+ |
+ |      This will receive the following information:
+ |
+ |      &gt;&gt;&gt; block_id  # doctest: +SKIP
+ |      (4, 3)
+ |
+ |      You may specify the key name prefix of the resulting task in the graph with
+ |      the optional ``token`` keyword argument.
+ |
+ |      &gt;&gt;&gt; x.map_blocks(lambda x: x + 1, name=&#39;increment&#39;)
+ |      dask.array&lt;increment, shape=(1000,), dtype=int64, chunksize=(100,), chunktype=numpy.ndarray&gt;
+ |
+ |      For functions that may not handle 0-d arrays, it&#39;s also possible to specify
+ |      ``meta`` with an empty array matching the type of the expected result. In
+ |      the example below, ``func`` will result in an ``IndexError`` when computing
+ |      ``meta``:
+ |
+ |      &gt;&gt;&gt; rng = da.random.default_rng()
+ |      &gt;&gt;&gt; da.map_blocks(lambda x: x[2], rng.random(5), meta=np.array(()))
+ |      dask.array&lt;lambda, shape=(5,), dtype=float64, chunksize=(5,), chunktype=numpy.ndarray&gt;
+ |
+ |      Similarly, it&#39;s possible to specify a non-NumPy array to ``meta``, and provide
+ |      a ``dtype``:
+ |
+ |      &gt;&gt;&gt; import cupy  # doctest: +SKIP
+ |      &gt;&gt;&gt; rng = da.random.default_rng(cupy.random.default_rng())  # doctest: +SKIP
+ |      &gt;&gt;&gt; dt = np.float32
+ |      &gt;&gt;&gt; da.map_blocks(lambda x: x[2], rng.random(5, dtype=dt), meta=cupy.array((), dtype=dt))  # doctest: +SKIP
+ |      dask.array&lt;lambda, shape=(5,), dtype=float32, chunksize=(5,), chunktype=cupy.ndarray&gt;
+ |
+ |  map_overlap(self, func, depth, boundary=None, trim=True, **kwargs)
+ |      Map a function over blocks of the array with some overlap
+ |
+ |      Refer to :func:`dask.array.map_overlap` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.map_overlap : equivalent function
+ |
+ |  nonzero(self)
+ |      Return the indices of the elements that are non-zero.
+ |
+ |      Refer to :func:`dask.array.nonzero` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.nonzero : equivalent function
+ |
+ |  shuffle(
+ |      self,
+ |      indexer: list[list[int]],
+ |      axis: int,
+ |      chunks: Literal[&#39;auto&#39;] = &#39;auto&#39;
+ |  )
+ |      Reorders one dimensions of a Dask Array based on an indexer.
+ |
+ |      Refer to :func:`dask.array.shuffle` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.shuffle : equivalent function
+ |
+ |  store(
+ |      sources: Array | Collection[Array],
+ |      targets: ArrayLike | Delayed | Collection[ArrayLike | Delayed],
+ |      lock: bool | Lock = True,
+ |      regions: tuple[slice, ...] | Collection[tuple[slice, ...]] | None = None,
+ |      compute: bool = True,
+ |      return_stored: bool = False,
+ |      load_stored: bool | None = None,
+ |      **kwargs
+ |  ) from dask.array.core
+ |      Store dask arrays in array-like objects, overwrite data in target
+ |
+ |      This stores dask arrays into object that supports numpy-style setitem
+ |      indexing.  It stores values chunk by chunk so that it does not have to
+ |      fill up memory.  For best performance you can align the block size of
+ |      the storage target with the block size of your array.
+ |
+ |      If your data fits in memory then you may prefer calling
+ |      ``np.array(myarray)`` instead.
+ |
+ |      Parameters
+ |      ----------
+ |
+ |      sources: Array or collection of Arrays
+ |      targets: array-like or Delayed or collection of array-likes and/or Delayeds
+ |          These should support setitem syntax ``target[10:20] = ...``.
+ |          If sources is a single item, targets must be a single item; if sources is a
+ |          collection of arrays, targets must be a matching collection.
+ |      lock: boolean or threading.Lock, optional
+ |          Whether or not to lock the data stores while storing.
+ |          Pass True (lock each file individually), False (don&#39;t lock) or a
+ |          particular :class:`threading.Lock` object to be shared among all writes.
+ |      regions: tuple of slices or collection of tuples of slices, optional
+ |          Each ``region`` tuple in ``regions`` should be such that
+ |          ``target[region].shape = source.shape``
+ |          for the corresponding source and target in sources and targets,
+ |          respectively. If this is a tuple, the contents will be assumed to be
+ |          slices, so do not provide a tuple of tuples.
+ |      compute: boolean, optional
+ |          If true compute immediately; return :class:`dask.delayed.Delayed` otherwise.
+ |      return_stored: boolean, optional
+ |          Optionally return the stored result (default False).
+ |      load_stored: boolean, optional
+ |          Optionally return the stored result, loaded in to memory (default None).
+ |          If None, ``load_stored`` is True if ``return_stored`` is True and
+ |          ``compute`` is False. *This is an advanced option.*
+ |          When False, store will return the appropriate ``target`` for each chunk that is stored.
+ |          Directly computing this result is not what you want.
+ |          Instead, you can use the returned ``target`` to execute followup operations to the store.
+ |      kwargs:
+ |          Parameters passed to compute/persist (only used if compute=True)
+ |
+ |      Returns
+ |      -------
+ |
+ |      If return_stored=True
+ |          tuple of Arrays
+ |      If return_stored=False and compute=True
+ |          None
+ |      If return_stored=False and compute=False
+ |          Delayed
+ |
+ |      Examples
+ |      --------
+ |
+ |      &gt;&gt;&gt; import h5py  # doctest: +SKIP
+ |      &gt;&gt;&gt; f = h5py.File(&#39;myfile.hdf5&#39;, mode=&#39;a&#39;)  # doctest: +SKIP
+ |      &gt;&gt;&gt; dset = f.create_dataset(&#39;/data&#39;, shape=x.shape,
+ |      ...                                  chunks=x.chunks,
+ |      ...                                  dtype=&#39;f8&#39;)  # doctest: +SKIP
+ |
+ |      &gt;&gt;&gt; store(x, dset)  # doctest: +SKIP
+ |
+ |      Alternatively store many arrays at the same time
+ |
+ |      &gt;&gt;&gt; store([x, y, z], [dset1, dset2, dset3])  # doctest: +SKIP
+ |
+ |  to_backend(self, backend: str | None = None, **kwargs)
+ |      Move to a new Array backend
+ |
+ |      Parameters
+ |      ----------
+ |      backend : str, Optional
+ |          The name of the new backend to move to. The default
+ |          is the current &#34;array.backend&#34; configuration.
+ |
+ |      Returns
+ |      -------
+ |      Array
+ |
+ |  to_dask_dataframe(self, columns=None, index=None, meta=None)
+ |      Convert dask Array to dask Dataframe
+ |
+ |      Parameters
+ |      ----------
+ |      columns: list or string
+ |          list of column names if DataFrame, single string if Series
+ |      index : dask.dataframe.Index, optional
+ |          An optional *dask* Index to use for the output Series or DataFrame.
+ |
+ |          The default output index depends on whether the array has any unknown
+ |          chunks. If there are any unknown chunks, the output has ``None``
+ |          for all the divisions (one per chunk). If all the chunks are known,
+ |          a default index with known divisions is created.
+ |
+ |          Specifying ``index`` can be useful if you&#39;re conforming a Dask Array
+ |          to an existing dask Series or DataFrame, and you would like the
+ |          indices to match.
+ |      meta : object, optional
+ |          An optional `meta` parameter can be passed for dask
+ |          to specify the concrete dataframe type to use for partitions of
+ |          the Dask dataframe. By default, pandas DataFrame is used.
+ |
+ |      See Also
+ |      --------
+ |      dask.dataframe.from_dask_array
+ |
+ |  to_delayed(self, optimize_graph=True)
+ |      Convert into an array of :class:`dask.delayed.Delayed` objects, one per chunk.
+ |
+ |      Parameters
+ |      ----------
+ |      optimize_graph : bool, optional
+ |          If True [default], the graph is optimized before converting into
+ |          :class:`dask.delayed.Delayed` objects.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.from_delayed
+ |
+ |  to_hdf5(self, filename, datapath, **kwargs)
+ |      Store array in HDF5 file
+ |
+ |      &gt;&gt;&gt; x.to_hdf5(&#39;myfile.hdf5&#39;, &#39;/x&#39;)  # doctest: +SKIP
+ |
+ |      Optionally provide arguments as though to ``h5py.File.create_dataset``
+ |
+ |      &gt;&gt;&gt; x.to_hdf5(&#39;myfile.hdf5&#39;, &#39;/x&#39;, compression=&#39;lzf&#39;, shuffle=True)  # doctest: +SKIP
+ |
+ |      See Also
+ |      --------
+ |      dask.array.store
+ |      h5py.File.create_dataset
+ |
+ |  to_svg(self, size=500)
+ |      Convert chunks from Dask Array into an SVG Image
+ |
+ |      Parameters
+ |      ----------
+ |      chunks: tuple
+ |      size: int
+ |          Rough size of the image
+ |
+ |      Examples
+ |      --------
+ |      &gt;&gt;&gt; x.to_svg(size=500)  # doctest: +SKIP
+ |
+ |      Returns
+ |      -------
+ |      text: An svg string depicting the array as a grid of chunks
+ |
+ |  to_tiledb(self, uri, *args, **kwargs)
+ |      Save array to the TileDB storage manager
+ |
+ |      See https://docs.tiledb.io for details about the format and engine.
+ |
+ |      See function :func:`dask.array.to_tiledb` for argument documentation.
+ |
+ |      See also
+ |      --------
+ |      dask.array.to_tiledb : equivalent function
+ |
+ |  to_zarr(self, *args, **kwargs)
+ |      Save array to the zarr storage format
+ |
+ |      See https://zarr.readthedocs.io for details about the format.
+ |
+ |      Refer to :func:`dask.array.to_zarr` for full documentation.
+ |
+ |      See also
+ |      --------
+ |      dask.array.to_zarr : equivalent function
+ |
+ |  topk(self, k, axis=-1, split_every=None)
+ |      The top k elements of an array.
+ |
+ |      Refer to :func:`dask.array.topk` for full documentation.
+ |
+ |      See Also
+ |      --------
+ |      dask.array.topk : equivalent function
+ |
+ |  view(self, dtype=None, order=&#39;C&#39;)
+ |      Get a view of the array as a new data type
+ |
+ |      Parameters
+ |      ----------
+ |      dtype:
+ |          The dtype by which to view the array.
+ |          The default, None, results in the view having the same data-type
+ |          as the original array.
+ |      order: string
+ |          &#39;C&#39; or &#39;F&#39; (Fortran) ordering
+ |
+ |      This reinterprets the bytes of the array under a new dtype.  If that
+ |      dtype does not have the same size as the original array then the shape
+ |      will change.
+ |
+ |      Beware that both numpy and dask.array can behave oddly when taking
+ |      shape-changing views of arrays under Fortran ordering.  Under some
+ |      versions of NumPy this function will fail when taking shape-changing
+ |      views of Fortran ordered arrays if the first dimension has chunks of
+ |      size one.
+ |
+ |  ----------------------------------------------------------------------
+ |  Static methods inherited from dask.array.core.Array:
+ |
+ |  __dask_scheduler__ = get(
+ |      dsk: Mapping,
+ |      keys: Sequence[Key] | Key,
+ |      cache=None,
+ |      num_workers=None,
+ |      pool=None,
+ |      **kwargs
+ |  ) from dask.threaded
+ |      Threaded cached implementation of dask.get
+ |
+ |      Parameters
+ |      ----------
+ |
+ |      dsk: dict
+ |          A dask dictionary specifying a workflow
+ |      keys: key or list of keys
+ |          Keys corresponding to desired data
+ |      num_workers: integer of thread count
+ |          The number of threads to use in the ThreadPool that will actually execute tasks
+ |      cache: dict-like (optional)
+ |          Temporary storage of results
+ |
+ |      Examples
+ |      --------
+ |      &gt;&gt;&gt; inc = lambda x: x + 1
+ |      &gt;&gt;&gt; add = lambda x, y: x + y
+ |      &gt;&gt;&gt; dsk = {&#39;x&#39;: 1, &#39;y&#39;: 2, &#39;z&#39;: (inc, &#39;x&#39;), &#39;w&#39;: (add, &#39;z&#39;, &#39;y&#39;)}
+ |      &gt;&gt;&gt; get(dsk, &#39;w&#39;)
+ |      4
+ |      &gt;&gt;&gt; get(dsk, [&#39;w&#39;, &#39;y&#39;])
+ |      (4, 2)
+ |
+ |  __new__(cls, dask, name, chunks, dtype=None, meta=None, shape=None)
+ |      Create and return a new object.  See help(type) for accurate signature.
+ |
+ |  ----------------------------------------------------------------------
+ |  Readonly properties inherited from dask.array.core.Array:
+ |
+ |  A
+ |
+ |  blocks
+ |      An array-like interface to the blocks of an array.
+ |
+ |      This returns a ``Blockview`` object that provides an array-like interface
+ |      to the blocks of a dask array.  Numpy-style indexing of a ``Blockview`` object
+ |      returns a selection of blocks as a new dask array.
+ |
+ |      You can index ``array.blocks`` like a numpy array of shape
+ |      equal to the number of blocks in each dimension, (available as
+ |      array.blocks.size).  The dimensionality of the output array matches
+ |      the dimension of this array, even if integer indices are passed.
+ |      Slicing with ``np.newaxis`` or multiple lists is not supported.
+ |
+ |      Examples
+ |      --------
+ |      &gt;&gt;&gt; import dask.array as da
+ |      &gt;&gt;&gt; x = da.arange(8, chunks=2)
+ |      &gt;&gt;&gt; x.blocks.shape # aliases x.numblocks
+ |      (4,)
+ |      &gt;&gt;&gt; x.blocks[0].compute()
+ |      array([0, 1])
+ |      &gt;&gt;&gt; x.blocks[:3].compute()
+ |      array([0, 1, 2, 3, 4, 5])
+ |      &gt;&gt;&gt; x.blocks[::2].compute()
+ |      array([0, 1, 4, 5])
+ |      &gt;&gt;&gt; x.blocks[[-1, 0]].compute()
+ |      array([6, 7, 0, 1])
+ |      &gt;&gt;&gt; x.blocks.ravel() # doctest: +NORMALIZE_WHITESPACE
+ |      [dask.array&lt;blocks, shape=(2,), dtype=int64, chunksize=(2,), chunktype=numpy.ndarray&gt;,
+ |       dask.array&lt;blocks, shape=(2,), dtype=int64, chunksize=(2,), chunktype=numpy.ndarray&gt;,
+ |       dask.array&lt;blocks, shape=(2,), dtype=int64, chunksize=(2,), chunktype=numpy.ndarray&gt;,
+ |       dask.array&lt;blocks, shape=(2,), dtype=int64, chunksize=(2,), chunktype=numpy.ndarray&gt;]
+ |
+ |      Returns
+ |      -------
+ |      An instance of ``dask.array.Blockview``
+ |
+ |  chunksize
+ |
+ |  dtype
+ |
+ |  itemsize
+ |      Length of one array element in bytes
+ |
+ |  nbytes
+ |      Number of bytes in array
+ |
+ |  partitions
+ |      Slice an array by partitions. Alias of dask array .blocks attribute.
+ |
+ |      This alias allows you to write agnostic code that works with both
+ |      dask arrays and dask dataframes.
+ |
+ |      This returns a ``Blockview`` object that provides an array-like interface
+ |      to the blocks of a dask array.  Numpy-style indexing of a ``Blockview`` object
+ |      returns a selection of blocks as a new dask array.
+ |
+ |      You can index ``array.blocks`` like a numpy array of shape
+ |      equal to the number of blocks in each dimension, (available as
+ |      array.blocks.size).  The dimensionality of the output array matches
+ |      the dimension of this array, even if integer indices are passed.
+ |      Slicing with ``np.newaxis`` or multiple lists is not supported.
+ |
+ |      Examples
+ |      --------
+ |      &gt;&gt;&gt; import dask.array as da
+ |      &gt;&gt;&gt; x = da.arange(8, chunks=2)
+ |      &gt;&gt;&gt; x.partitions.shape # aliases x.numblocks
+ |      (4,)
+ |      &gt;&gt;&gt; x.partitions[0].compute()
+ |      array([0, 1])
+ |      &gt;&gt;&gt; x.partitions[:3].compute()
+ |      array([0, 1, 2, 3, 4, 5])
+ |      &gt;&gt;&gt; x.partitions[::2].compute()
+ |      array([0, 1, 4, 5])
+ |      &gt;&gt;&gt; x.partitions[[-1, 0]].compute()
+ |      array([6, 7, 0, 1])
+ |      &gt;&gt;&gt; x.partitions.ravel() # doctest: +NORMALIZE_WHITESPACE
+ |      [dask.array&lt;blocks, shape=(2,), dtype=int64, chunksize=(2,), chunktype=numpy.ndarray&gt;,
+ |       dask.array&lt;blocks, shape=(2,), dtype=int64, chunksize=(2,), chunktype=numpy.ndarray&gt;,
+ |       dask.array&lt;blocks, shape=(2,), dtype=int64, chunksize=(2,), chunktype=numpy.ndarray&gt;,
+ |       dask.array&lt;blocks, shape=(2,), dtype=int64, chunksize=(2,), chunktype=numpy.ndarray&gt;]
+ |
+ |      Returns
+ |      -------
+ |      An instance of ``da.array.Blockview``
+ |
+ |  vindex
+ |      Vectorized indexing with broadcasting.
+ |
+ |      This is equivalent to numpy&#39;s advanced indexing, using arrays that are
+ |      broadcast against each other. This allows for pointwise indexing:
+ |
+ |      &gt;&gt;&gt; import dask.array as da
+ |      &gt;&gt;&gt; x = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]])
+ |      &gt;&gt;&gt; x = da.from_array(x, chunks=2)
+ |      &gt;&gt;&gt; x.vindex[[0, 1, 2], [0, 1, 2]].compute()
+ |      array([1, 5, 9])
+ |
+ |      Mixed basic/advanced indexing with slices/arrays is also supported. The
+ |      order of dimensions in the result follows those proposed for
+ |      `ndarray.vindex &lt;https://github.com/numpy/numpy/pull/6256&gt;`_:
+ |      the subspace spanned by arrays is followed by all slices.
+ |
+ |      Note: ``vindex`` provides more general functionality than standard
+ |      indexing, but it also has fewer optimizations and can be significantly
+ |      slower.
+ |
+ |  ----------------------------------------------------------------------
+ |  Data descriptors inherited from dask.array.core.Array:
+ |
+ |  __dict__
+ |      dictionary for instance variables
+ |
+ |  chunks
+ |      Chunks property.
+ |
+ |  dask
+ |
+ |  name
+ |
+ |  ndim
+ |
+ |  npartitions
+ |
+ |  numblocks
+ |
+ |  shape
+ |
+ |  size
+ |      Number of elements in array
+ |
+ |  ----------------------------------------------------------------------
+ |  Data and other attributes inherited from dask.array.core.Array:
+ |
+ |  __array_priority__ = 11
+ |
+ |  ----------------------------------------------------------------------
+ |  Methods inherited from dask.base.DaskMethodsMixin:
+ |
+ |  __await__(self)
+ |
+ |  compute(self, **kwargs)
+ |      Compute this dask collection
+ |
+ |      This turns a lazy Dask collection into its in-memory equivalent.
+ |      For example a Dask array turns into a NumPy array and a Dask dataframe
+ |      turns into a Pandas dataframe.  The entire dataset must fit into memory
+ |      before calling this operation.
+ |
+ |      Parameters
+ |      ----------
+ |      scheduler : string, optional
+ |          Which scheduler to use like &#34;threads&#34;, &#34;synchronous&#34; or &#34;processes&#34;.
+ |          If not provided, the default is to check the global settings first,
+ |          and then fall back to the collection defaults.
+ |      optimize_graph : bool, optional
+ |          If True [default], the graph is optimized before computation.
+ |          Otherwise the graph is run as is. This can be useful for debugging.
+ |      kwargs
+ |          Extra keywords to forward to the scheduler function.
+ |
+ |      See Also
+ |      --------
+ |      dask.compute
+ |
+ |  visualize(self, filename=&#39;mydask&#39;, format=None, optimize_graph=False, **kwargs)
+ |      Render the computation of this object&#39;s task graph using graphviz.
+ |
+ |      Requires ``graphviz`` to be installed.
+ |
+ |      Parameters
+ |      ----------
+ |      filename : str or None, optional
+ |          The name of the file to write to disk. If the provided `filename`
+ |          doesn&#39;t include an extension, &#39;.png&#39; will be used by default.
+ |          If `filename` is None, no file will be written, and we communicate
+ |          with dot using only pipes.
+ |      format : {&#39;png&#39;, &#39;pdf&#39;, &#39;dot&#39;, &#39;svg&#39;, &#39;jpeg&#39;, &#39;jpg&#39;}, optional
+ |          Format in which to write output file.  Default is &#39;png&#39;.
+ |      optimize_graph : bool, optional
+ |          If True, the graph is optimized before rendering.  Otherwise,
+ |          the graph is displayed as is. Default is False.
+ |      color: {None, &#39;order&#39;}, optional
+ |          Options to color nodes.  Provide ``cmap=`` keyword for additional
+ |          colormap
+ |      **kwargs
+ |         Additional keyword arguments to forward to ``to_graphviz``.
+ |
+ |      Examples
+ |      --------
+ |      &gt;&gt;&gt; x.visualize(filename=&#39;dask.pdf&#39;)  # doctest: +SKIP
+ |      &gt;&gt;&gt; x.visualize(filename=&#39;dask.pdf&#39;, color=&#39;order&#39;)  # doctest: +SKIP
+ |
+ |      Returns
+ |      -------
+ |      result : IPython.display.Image, IPython.display.SVG, or None
+ |          See dask.dot.dot_graph for more information.
+ |
+ |      See Also
+ |      --------
+ |      dask.visualize
+ |      dask.dot.dot_graph
+ |
+ |      Notes
+ |      -----
+ |      For more information on optimization see here:
+ |
+ |      https://docs.dask.org/en/latest/optimize.html
+ |
+ |  ----------------------------------------------------------------------
+ |  Data descriptors inherited from dask.base.DaskMethodsMixin:
+ |
+ |  __weakref__
+ |      list of weak references to the object
+
+</pre></div></div>
+</div>
+<p>All attributes of a python object can be viewed with the * dir* command. &gt; As above: too much information for normal use, but it is there if needed.</p>
+</section>
+<section id="Adding-Data">
+<h2>Adding Data<a class="headerlink" href="#Adding-Data" title="Link to this heading">¶</a></h2>
+<p>To add another dataset that belongs to this measurement we will use the <strong>h5_add_channel</strong> from <strong>file_tools</strong> in the pyTEMlib package.</p>
+<p>Here is how we add a channel there.</p>
+<p>We can also add a new measurement group (add_measurement in pyTEMlib) for similar datasets.</p>
+<p>This is equivalent to making a new directory in a file structure on your computer.</p>
+<div class="nbinput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[16]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">datasets</span><span class="p">[</span><span class="s1">'Copied_of_Channel_000'</span><span class="p">]</span> <span class="o">=</span> <span class="n">current_dataset</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<p>We use above functions to add the content of a (random) data-file to the current file.</p>
+<p>This is important if you for example want to add a Z-contrast or survey-image to a spectrum image.</p>
+<p>Therefore, these functions enable you to collect the data from different files that belong together.</p>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[17]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">datasets</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[17]:
+</pre></div>
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+dict_keys([&#39;SuperX&#39;, &#39;Channel_000&#39;, &#39;Copied_of_Channel_000&#39;])
+</pre></div></div>
+</div>
+</section>
+<section id="Adding-additional-information">
+<h2>Adding additional information<a class="headerlink" href="#Adding-additional-information" title="Link to this heading">¶</a></h2>
+<p>Similarly, we can add a whole new measurement group or a structure group.</p>
+<p>This function will be contained in the KinsCat package of pyTEMlib.</p>
+<p>If you loaded the example image, with graphite and ZnO both are viewed in the [1,1,1] zone axis.</p>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[18]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">ase</span>
+
+<span class="n">graphite</span> <span class="o">=</span> <span class="n">pyTEMlib</span><span class="o">.</span><span class="n">crystal_tools</span><span class="o">.</span><span class="n">structure_by_name</span><span class="p">(</span><span class="s1">'Graphite'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">graphite</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+Atoms(symbols=&#39;C4&#39;, pbc=False, cell=[[2.46772414, 0.0, 0.0], [-1.2338620699999996, 2.1371117947721068, 0.0], [0.0, 0.0, 6.711]])
+</pre></div></div>
+</div>
+<div class="nbinput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[19]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">current_dataset</span><span class="o">.</span><span class="n">structures</span><span class="p">[</span><span class="s1">'Crystal_000'</span><span class="p">]</span> <span class="o">=</span> <span class="n">graphite</span>
+
+<span class="n">zinc_oxide</span> <span class="o">=</span> <span class="n">pyTEMlib</span><span class="o">.</span><span class="n">crystal_tools</span><span class="o">.</span><span class="n">structure_by_name</span><span class="p">(</span><span class="s1">'ZnO'</span><span class="p">)</span>
+<span class="n">current_dataset</span><span class="o">.</span><span class="n">structures</span><span class="p">[</span><span class="s1">'ZnO'</span><span class="p">]</span> <span class="o">=</span> <span class="n">zinc_oxide</span>
+<br/></pre></div>
+</div>
+</div>
+</section>
+<section id="Keeping-Track-of-Analysis-and-Results">
+<h2>Keeping Track of Analysis and Results<a class="headerlink" href="#Keeping-Track-of-Analysis-and-Results" title="Link to this heading">¶</a></h2>
+<p>A notebook is notorious for getting confusing, especially if one uses different notebooks for different task, but store them in the same file.</p>
+<p>If you like a result of your calculation, log it.</p>
+<p>Use the datasets dictionary to add a analysed and/or modified dataset. Make sure the metadata contain all the necessary information, so that you will know later what you did.</p>
+<p>The convention in this class will be to call the dataset <strong>Log_000</strong>.</p>
+<div class="nbinput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[20]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">new_dataset</span> <span class="o">=</span> <span class="n">current_dataset</span><span class="o">.</span><span class="n">T</span>
+<span class="n">new_dataset</span><span class="o">.</span><span class="n">metadata</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'analysis'</span><span class="p">:</span> <span class="s1">'Nothing'</span><span class="p">,</span> <span class="s1">'name'</span><span class="p">:</span> <span class="s1">'Nothing'</span><span class="p">}</span>
+<span class="n">datasets</span><span class="p">[</span><span class="s1">'Log_000'</span><span class="p">]</span> <span class="o">=</span> <span class="n">new_dataset</span>
+</pre></div>
+</div>
+</div>
+</section>
+<section id="An-example-for-a-log">
+<h2>An example for a log<a class="headerlink" href="#An-example-for-a-log" title="Link to this heading">¶</a></h2>
+<p>We log the Fourier Transform of the image we loaded</p>
+<p>First we perform the calculation</p>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[21]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">fft_image</span> <span class="o">=</span> <span class="n">current_dataset</span><span class="o">.</span><span class="n">fft</span><span class="p">()</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span>
+<span class="n">fft_image</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">60</span><span class="o">+</span><span class="n">fft_image</span><span class="p">)</span>
+
+<span class="n">view</span> <span class="o">=</span> <span class="n">fft_image</span><span class="o">.</span><span class="n">plot</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<script type="application/vnd.jupyter.widget-view+json">{"model_id": "146302bc159d40ea83bf59ca451480b9", "version_major": 2, "version_minor": 0}</script></div>
+</div>
+<p>Now that we like this we log it.</p>
+<p>Please note that just saving the fourier transform would not be good as we also need the scale and such.</p>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[22]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">fft_image</span><span class="o">.</span><span class="n">title</span> <span class="o">=</span> <span class="s1">'FFT Gamma corrected'</span>
+<span class="n">fft_image</span><span class="o">.</span><span class="n">metadata</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'analysis'</span><span class="p">:</span> <span class="s1">'fft'</span><span class="p">}</span>
+<span class="n">datasets</span><span class="p">[</span><span class="s1">'Log_001'</span><span class="p">]</span> <span class="o">=</span> <span class="n">fft_image</span>
+
+<span class="n">view</span> <span class="o">=</span> <span class="n">fft_image</span><span class="o">.</span><span class="n">plot</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<script type="application/vnd.jupyter.widget-view+json">{"model_id": "1b05cd99692941d9a1c02c2d50103883", "version_major": 2, "version_minor": 0}</script></div>
+</div>
+<p>We added quite a few datasets to our dictionary.</p>
+<p>Let’s have a look</p>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[23]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">chooser</span> <span class="o">=</span> <span class="n">pyTEMlib</span><span class="o">.</span><span class="n">file_tools</span><span class="o">.</span><span class="n">ChooseDataset</span><span class="p">(</span><span class="n">datasets</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<script type="application/vnd.jupyter.widget-view+json">{"model_id": "7763f0e9d6bf4e4fb91c452398986519", "version_major": 2, "version_minor": 0}</script></div>
+</div>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[24]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">view</span> <span class="o">=</span> <span class="n">chooser</span><span class="o">.</span><span class="n">dataset</span><span class="o">.</span><span class="n">plot</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<script type="application/vnd.jupyter.widget-view+json">{"model_id": "dd0030f835984ff099388eca48377bd4", "version_major": 2, "version_minor": 0}</script></div>
+</div>
+</section>
+<section id="Save-Datasets-to-hf5_file">
+<h2>Save Datasets to hf5_file<a class="headerlink" href="#Save-Datasets-to-hf5_file" title="Link to this heading">¶</a></h2>
+<p>Write all datasets to one h5_file, which we then close immediatedly</p>
+<div class="nbinput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[ ]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">h5_group</span> <span class="o">=</span> <span class="n">pyTEMlib</span><span class="o">.</span><span class="n">file_tools</span><span class="o">.</span><span class="n">save_dataset</span><span class="p">(</span><span class="n">datasets</span><span class="p">,</span> <span class="n">filename</span><span class="o">=</span><span class="s1">'./nix.hf5'</span><span class="p">)</span>
+<br/></pre></div>
+</div>
+</div>
+<p>Close the file</p>
+<div class="nbinput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[ ]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">h5_group</span><span class="o">.</span><span class="n">file</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</section>
+<section id="Open-h5_file">
+<h2>Open h5_file<a class="headerlink" href="#Open-h5_file" title="Link to this heading">¶</a></h2>
+<p>Open the h5_file that we just created</p>
+<div class="nbinput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[ ]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">datasets2</span><span class="o">=</span> <span class="n">pyTEMlib</span><span class="o">.</span><span class="n">file_tools</span><span class="o">.</span><span class="n">open_file</span><span class="p">(</span><span class="n">filename</span><span class="o">=</span><span class="s1">'./nix.hf5'</span><span class="p">)</span>
+
+<span class="n">chooser</span> <span class="o">=</span> <span class="n">pyTEMlib</span><span class="o">.</span><span class="n">file_tools</span><span class="o">.</span><span class="n">ChooseDataset</span><span class="p">(</span><span class="n">datasets2</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<section id="Short-check-if-we-got-the-data-right">
+<h3>Short check if we got the data right<a class="headerlink" href="#Short-check-if-we-got-the-data-right" title="Link to this heading">¶</a></h3>
+<p>we print the tree and we plot the data</p>
+<div class="nbinput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[ ]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">view</span> <span class="o">=</span> <span class="n">chooser</span><span class="o">.</span><span class="n">dataset</span><span class="o">.</span><span class="n">plot</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</section>
+</section>
+<section id="Navigation">
+<h2>Navigation<a class="headerlink" href="#Navigation" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><strong>Back</strong> <a class="reference internal" href="CH1_03-Data_Representation.html"><span class="doc">Matplotlib and Numpy for Micrographs</span></a></p></li>
+<li><p><strong>Next:</strong> <a class="reference internal" href="CH1_06-Overview.html"><span class="doc">Overview</span></a></p></li>
+<li><p><strong>Chapter 1:</strong> <a class="reference internal" href="CH1_00-Introduction.html"><span class="doc">Introduction</span></a></p></li>
+<li><p><strong>List of Content:</strong> <a class="reference internal" href="../_MSE672_Intro_TEM.html"><span class="doc">Front</span></a></p></li>
+</ul>
+<div class="nbinput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[ ]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>
+</pre></div>
+</div>
+</div>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="../index.html">MSE672: Introduction to TEM</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">Course Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="index.html">Introduction</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../Diffraction/index.html">Diffraction</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../Imaging/index.html">Imaging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../Spectroscopy/index.html">Spectroscopy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../Instrument/index.html">Instrument</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../Lab_Course/index.html">Lab Course</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="../index.html">Documentation overview</a><ul>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2023, Gerd Duscher.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.2.0</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="../_sources/Introduction/CH1_04-Open_File.ipynb.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>
